@@ -37,7 +37,10 @@ function RutaProtegida({ children }) {
 
 function RutaProtegidaAdmin({ children }) {
   const { administrador } = useAdminAuth()
-  return administrador ? children : <Navigate to="/login" replace />
+  // Los perfiles nuevos comparten contexto de sesión, pero NO son Administrador.
+  return administrador && (!administrador.rol || administrador.rol === 'ADMINISTRADOR')
+    ? children
+    : <Navigate to="/login" replace />
 }
 
 function App() {
@@ -60,6 +63,25 @@ function App() {
           {FEATURES.devoluciones && <Route path="/devoluciones/nueva" element={<RutaPorRol roles={['ENCARGADO_DEVOLUCIONES']}><NuevaDevolucion /></RutaPorRol>} />}
 
           <Route path="/soporte" element={<RutaPorRol roles={['USUARIO_SOPORTE']}><SoporteInicio /></RutaPorRol>} />
+
+          {/* TDSI-68: acceso de prueba SOLO con Vite en desarrollo y sesión Administrador.
+              No se publica en producción y no modifica la protección de /devoluciones/nueva. */}
+          {import.meta.env.DEV && (
+            <Route
+              path="/admin/demo-nueva-devolucion"
+              element={
+                <RutaPorRol roles={['ADMINISTRADOR']}>
+                  <section aria-label="Prueba de Nueva devolución">
+                    <div className="dev-aviso-demo" role="note">
+                      <strong>Vista de prueba · TDSI-68</strong>
+                      <span>Acceso temporal para Administrador en desarrollo. La búsqueda utiliza el backend real del puerto 4008; no crea devoluciones.</span>
+                    </div>
+                    <NuevaDevolucion />
+                  </section>
+                </RutaPorRol>
+              }
+            />
+          )}
 
           {/* Rutas del cajero */}
           <Route path="/" element={<RutaProtegida><Home /></RutaProtegida>} />

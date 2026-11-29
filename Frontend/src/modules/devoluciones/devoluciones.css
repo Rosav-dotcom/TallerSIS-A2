@@ -23,3 +23,7 @@
 .dev-menu-pendiente { opacity: 0.58; cursor: not-allowed; display: flex; align-items: center; gap: var(--espacio-2); }
 @media (max-width: 900px) { .dev-columnas { grid-template-columns: 1fr; } .dev-resumen { position: static; } }
 @media (max-width: 600px) { .dev-busqueda-fila { flex-direction: column; } .dev-datos { grid-template-columns: 1fr; } .acceso-perfiles-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Ruta temporal de pruebas de TDSI-68, visible solamente en desarrollo. */
+.dev-aviso-demo { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid var(--border); border-left: 4px solid var(--navy); border-radius: var(--radio-control); background: var(--surface); color: var(--texto, #1C2230); }
+.dev-aviso-demo span { color: var(--muted); font-size: 0.875rem; }
