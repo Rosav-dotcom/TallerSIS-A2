@@ -23,3 +23,22 @@ export function reenviarComprobante(idEnvio, email) {
     GESTION_PAGOS_API_BASE_URL,
   )
 }
+
+// ---------- Vales de compra (TDSI-75) ----------
+// Contrato: Back/servicios/gestion_pagos/docs/contrato-vales.md
+// Vale: { codigo (VAL-XXXX-XXXX), monto, saldo, estado (Activo | Usado | Expirado), emitido_en,
+// expira_en (AAAA-MM-DD, último día válido), dias_restantes, devolucion_id, emitido_por }.
+
+// TDSI-1081: un vale por su código (acepta minúsculas). 404 si no existe; 400 si el formato no sirve.
+// Un vale vencido llega ya como Expirado (TDSI-1109).
+export function consultarVale(codigo) {
+  return apiFetch(`/api/pagos/vales/${encodeURIComponent(codigo)}`, {}, GESTION_PAGOS_API_BASE_URL)
+}
+
+// Vales del más nuevo al más antiguo (máx. 100). filtros: { estado, codigo, devolucion_id }.
+export function listarVales(filtros = {}) {
+  const params = new URLSearchParams()
+  for (const [clave, valor] of Object.entries(filtros)) if (valor) params.set(clave, valor)
+  const consulta = params.toString()
+  return apiFetch(`/api/pagos/vales${consulta ? `?${consulta}` : ''}`, {}, GESTION_PAGOS_API_BASE_URL)
+}

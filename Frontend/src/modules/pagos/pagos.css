@@ -73,6 +73,41 @@
 }
 .pag-acciones {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--espacio-3);
+}
+
+/* Vales de compra (TDSI-228) */
+.pag-buscador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espacio-4);
+}
+.pag-buscador > .ui-campo {
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+/* Alto de la etiqueta del campo (16 px) más su separación (8 px) */
+.pag-buscador > .ui-boton {
+  margin-top: var(--espacio-5);
+}
+.pag-saldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-4);
+}
+.pag-saldo strong {
+  font: var(--texto-titulo-1);
+}
+.pag-codigo {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pag-fila--abierta td {
+  background: var(--info-bg);
 }
