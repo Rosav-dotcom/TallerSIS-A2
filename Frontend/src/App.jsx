@@ -23,6 +23,7 @@ import DiferenciasCaja from './pages/DiferenciasCaja.jsx'
 import VentasOnline from './pages/VentasOnline.jsx'
 import LibroVentas from './pages/LibroVentas.jsx'
 import Usuarios from './pages/Usuarios.jsx'
+import NuevaDevolucion from './modules/devoluciones/NuevaDevolucion.jsx'
 import './App.css'
 
 function RutaProtegida({ children }) {
@@ -49,6 +50,11 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/facturas/verificar/:token" element={<VerificarFactura />} />
+
+          {/* Accesos temporales de desarrollo: solo Administrador autenticado, sin backend */}
+          {import.meta.env.DEV && <>
+            <Route path="/admin/pruebas-nueva-devolucion" element={<RutaProtegidaAdmin><NuevaDevolucion /></RutaProtegidaAdmin>} />
+          </>}
 
           {/* Rutas del cajero */}
           <Route path="/" element={<RutaProtegida><Home /></RutaProtegida>} />
