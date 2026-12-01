@@ -5,6 +5,7 @@ Entregables de diseño de la historia TDSI-640.
 | Archivo | Subtarea | Qué es |
 |---|---|---|
 | `mockup-ventas-escritorio.png` | TDSI-654 | Mockup de la pestaña **Ventas** del Tablero de KPIs (`/admin/kpis`), capturado de la pantalla real (TDSI-653) a 1440 px y doble resolución. |
+| `presentacion-kpis-ventas.pptx` | TDSI-655 | Presentación de los KPIs (11 diapositivas): el sistema y sus procesos, los 5 KPIs con su fórmula, semáforo y justificación, el mockup y cómo ayudan a decidir. Lleva notas del orador. |
 
 ## De dónde salen los números del mockup
 
