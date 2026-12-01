@@ -1,9 +1,11 @@
-import { X } from 'lucide-react'
+import { Printer, X } from 'lucide-react'
 import { Boton, Chip, Tarjeta } from '../../components/ui'
 import { TONO_VALE, vencimiento } from './catalogosVales.js'
-import { dia, fechaHora, monto, texto } from './formato.js'
+import ValeImprimible from './ValeImprimible.jsx'
+import { dia, fechaHora, texto } from './formato.js'
 
 // TDSI-228: el vale consultado, con su saldo (PA "Al consultar el código se tiene que ver el saldo").
+// TDSI-1082: con el vale imprimible y su QR.
 function DetalleVale({ vale, onCerrar }) {
   return (
     <Tarjeta
@@ -11,20 +13,21 @@ function DetalleVale({ vale, onCerrar }) {
       acciones={
         <div className="pag-acciones">
           <Chip tono={TONO_VALE[vale.estado]}>{vale.estado}</Chip>
+          {/* TDSI-1082: imprime solo la tarjeta del vale */}
+          <Boton variante="contorno" icono={Printer} onClick={() => window.print()}>
+            Imprimir
+          </Boton>
           <Boton variante="fantasma" icono={X} onClick={onCerrar} aria-label="Cerrar el vale">
             Cerrar
           </Boton>
         </div>
       }
     >
-      <div className="pag-saldo">
-        <span>Saldo disponible</span>
-        <strong>{monto(vale.saldo)}</strong>
-        <span className="pag-nota">de {monto(vale.monto)} emitidos</span>
-      </div>
+      {/* El saldo va dentro del vale (PA "Al consultar el código se tiene que ver el saldo") */}
+      <ValeImprimible vale={vale} />
       <dl className="pag-datos">
         <div className="pag-dato">
-          <dt>Válido hasta</dt>
+          <dt>Vigencia</dt>
           <dd>
             {dia(vale.expira_en)}
             {vencimiento(vale.dias_restantes) && (
