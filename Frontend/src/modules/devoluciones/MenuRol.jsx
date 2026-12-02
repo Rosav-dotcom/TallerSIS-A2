@@ -3,20 +3,22 @@ import { FilePlus2, FileText, Gift, BarChart3, Search, Headset, History, LogOut 
 import { useAdminAuth } from '../../context/AdminAuthContext.jsx'
 import { useRolActual } from '../../hooks/useRolActual.js'
 import { Boton, Icono } from '../../components/ui'
+import { FEATURES } from '../../config/features.js'
 import './devoluciones.css'
 
 const OPCIONES = {
   ENCARGADO_DEVOLUCIONES: [
     { nombre: 'Nueva devolución', ruta: '/devoluciones/nueva', icono: FilePlus2, disponible: true },
     { nombre: 'Devoluciones', icono: FileText },
-    { nombre: 'Vales de compra', icono: Gift },
+    { nombre: 'Vales de compra', ruta: '/devoluciones/vales', icono: Gift, disponible: true }, // TDSI-75 (Equipo 2)
     { nombre: 'Reportes', icono: BarChart3 },
   ],
   USUARIO_SOPORTE: [
-    { nombre: 'Buscar factura o pago', icono: Search },
-    { nombre: 'Incidentes', icono: Headset },
-    { nombre: 'Historial por usuario', icono: History },
-    { nombre: 'Reportes', icono: BarChart3 },
+    // Pantallas de Soporte del Equipo 2 (TDSI-63 a TDSI-67): se ven con el interruptor "soporte"
+    { nombre: 'Buscar factura o pago', ruta: '/soporte', icono: Search, disponible: FEATURES.soporte, exacta: true },
+    { nombre: 'Incidentes', ruta: '/soporte/incidentes', icono: Headset, disponible: FEATURES.soporte },
+    { nombre: 'Historial por usuario', ruta: '/soporte/historial', icono: History, disponible: FEATURES.soporte },
+    { nombre: 'Reportes', ruta: '/soporte/reportes', icono: BarChart3, disponible: FEATURES.soporte },
   ],
 }
 
@@ -34,8 +36,8 @@ export default function MenuRol() {
           <span className="nav-lateral-rol">{esEncargado ? 'Encargado de Devoluciones' : 'Usuario de Soporte'}</span>
         </div>
         <nav className="nav-lateral-menu" aria-label="Menú del perfil">
-          {items.map(({ nombre, ruta, icono, disponible }) => disponible ? (
-            <NavLink to={ruta} className="nav-subitem" key={nombre}><Icono icono={icono} /> {nombre}</NavLink>
+          {items.map(({ nombre, ruta, icono, disponible, exacta }) => disponible ? (
+            <NavLink to={ruta} end={exacta} className="nav-subitem" key={nombre}><Icono icono={icono} /> {nombre}</NavLink>
           ) : (
             <span key={nombre} className="nav-subitem dev-menu-pendiente" title="Disponible en una próxima historia" aria-disabled="true">
               <Icono icono={icono} /> {nombre}
