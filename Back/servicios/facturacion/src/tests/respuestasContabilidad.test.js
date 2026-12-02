@@ -1,5 +1,7 @@
 // TDSI-22: lectura de las respuestas de Contabilidad (resultado_documento) con Pub/Sub simulado.
 // Usa la base real; las facturas de prueba se borran al final.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.CONTABILIDAD_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/topico-d";
 process.env.CONTABILIDAD_RESPUESTAS_SUBSCRIPTION = "projects/proyecto-prueba/subscriptions/sub-a";
 

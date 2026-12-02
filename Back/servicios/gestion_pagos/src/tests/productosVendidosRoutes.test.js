@@ -1,5 +1,7 @@
 // TDSI-54/702: GET /api/productos-vendidos?fecha= y POST /api/productos-vendidos/:fecha/enviar-compras.
 // Pub/Sub simulado; BD real.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.COMPRAS_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/pagos-productos-vendidos";
 
 const test = require("node:test");

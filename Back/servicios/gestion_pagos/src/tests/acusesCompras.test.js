@@ -1,5 +1,7 @@
 // TDSI-54/697: suscripcion al topico "compras-acuses" que marca Recibido un envio de
 // pagos.envios_compras. Pub/Sub simulado; BD real.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.COMPRAS_ACUSES_SUBSCRIPTION = "projects/proyecto-prueba/subscriptions/sub-acuses";
 
 const test = require("node:test");

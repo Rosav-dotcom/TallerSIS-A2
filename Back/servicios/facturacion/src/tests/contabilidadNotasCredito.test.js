@@ -2,6 +2,8 @@
 // referencia NC-<numero>) con el mismo publicador, reintentos y "Reenviar" que las facturas.
 // TDSI-73/1019: el acuse de Contabilidad (resultado y numero_asiento) y el estado de la tarjeta.
 // Pub/Sub simulado (no publica en Google); BD real, las facturas de prueba se borran al final.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.CONTABILIDAD_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/topico-prueba";
 process.env.CONTABILIDAD_MAX_INTENTOS = "3";
 

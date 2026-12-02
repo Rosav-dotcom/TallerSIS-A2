@@ -1,5 +1,7 @@
 // TDSI-52/701: GET /api/caja/diferencias (con el estado del aviso a Contabilidad) y
 // POST /api/caja/diferencias/:id/reenviar-contabilidad. Pub/Sub simulado; BD real.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.CONTABILIDAD_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/topico-a";
 
 const test = require("node:test");

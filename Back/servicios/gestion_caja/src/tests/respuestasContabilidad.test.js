@@ -1,5 +1,7 @@
 // TDSI-52/700: lectura de las respuestas de Contabilidad (resultado_documento) para
 // referencias DIF-<id>, con Pub/Sub simulado. BD real; limpia lo que crea.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.CONTABILIDAD_RESPUESTAS_SUBSCRIPTION = "projects/proyecto-prueba/subscriptions/sub-a";
 
 const test = require("node:test");

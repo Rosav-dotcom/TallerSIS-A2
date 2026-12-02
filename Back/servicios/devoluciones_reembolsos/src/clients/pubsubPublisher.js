@@ -20,12 +20,12 @@ function crearCliente() {
   });
 }
 
-function obtenerTopico() {
+function obtenerTopico(nombre = cfg.PUBSUB_TOPIC) {
   if (!cliente) cliente = crearCliente();
-  if (!topicos.has(cfg.PUBSUB_TOPIC)) {
-    topicos.set(cfg.PUBSUB_TOPIC, cliente.topic(cfg.PUBSUB_TOPIC, { batching: { maxMessages: 1, maxMilliseconds: 0 } }));
+  if (!topicos.has(nombre)) {
+    topicos.set(nombre, cliente.topic(nombre, { batching: { maxMessages: 1, maxMilliseconds: 0 } }));
   }
-  return topicos.get(cfg.PUBSUB_TOPIC);
+  return topicos.get(nombre);
 }
 
 function conTiempoLimite(promesa, ms) {
@@ -36,6 +36,37 @@ function conTiempoLimite(promesa, ms) {
   return Promise.race([promesa, limite]).finally(() => clearTimeout(timer));
 }
 
+// Copia de cada mensaje al topico del grupo A2: todo lo que este servicio publica en Pub/Sub
+// se manda tambien a ese topico, con los mismos datos y atributos, mas "topico_origen" y
+// "servicio". Solo se copia lo que el topico principal ya confirmo, asi un reintento no
+// duplica la copia. Si la copia falla se registra en el log y no se marca como fallido el
+// envio principal. PUBSUB_TOPIC_A2 cambia el topico; vacio ("") desactiva la copia.
+const TOPICO_A2_POR_DEFECTO = "projects/project-a96e5fe1-5ba6-4698-a85/topics/ucb-sis323-sub-a2";
+const SERVICIO = "devoluciones_reembolsos";
+
+function topicoA2() {
+  const valor = process.env.PUBSUB_TOPIC_A2;
+  return (valor === undefined ? TOPICO_A2_POR_DEFECTO : valor).trim();
+}
+
+async function copiarATopicoA2(mensaje, attributes, topicoOrigen) {
+  const destino = topicoA2();
+  if (!destino || destino === topicoOrigen) return { ok: false, omitido: true };
+  try {
+    const messageId = await conTiempoLimite(
+      obtenerTopico(destino).publishMessage({
+        json: mensaje,
+        attributes: { ...attributes, topico_origen: String(topicoOrigen), servicio: SERVICIO },
+      }),
+      cfg.PUBSUB_TIMEOUT_MS
+    );
+    return { ok: true, messageId };
+  } catch (e) {
+    console.error(`[pubsub A2] No se pudo copiar el mensaje a ${destino}: ${e.message}`);
+    return { ok: false, error: `Pub/Sub A2: ${e.message}`.slice(0, 400) };
+  }
+}
+
 /** Publica `mensaje` como JSON. Devuelve { ok: true, messageId } o { ok: false, reintentable, error }. */
 async function publicar(mensaje, atributos = {}) {
   if (!cfg.PUBSUB_TOPIC) return { ok: false, reintentable: true, error: "INVENTARIO_PUBSUB_TOPIC no esta configurado" };
@@ -44,7 +75,8 @@ async function publicar(mensaje, atributos = {}) {
   );
   try {
     const messageId = await conTiempoLimite(obtenerTopico().publishMessage({ json: mensaje, attributes }), cfg.PUBSUB_TIMEOUT_MS);
-    return { ok: true, messageId };
+    const copiaA2 = await copiarATopicoA2(mensaje, attributes, cfg.PUBSUB_TOPIC);
+    return copiaA2.omitido ? { ok: true, messageId } : { ok: true, messageId, copia_a2: copiaA2 };
   } catch (e) {
     const reintentable = e.tiempoAgotado || !NO_REINTENTABLES.has(e.code);
     return { ok: false, reintentable, error: `Pub/Sub: ${e.message}`.slice(0, 400) };
@@ -57,4 +89,4 @@ function usarClienteDePrueba(falso) {
   topicos.clear();
 }
 
-module.exports = { publicar, usarClienteDePrueba };
+module.exports = { topicoA2, publicar, usarClienteDePrueba };

@@ -1,5 +1,7 @@
 // TDSI-22: envio de facturas a Contabilidad (Grupo D) con un Pub/Sub simulado (no publica en Google).
 // Usa la base real; las facturas de prueba se borran al final (sus envios caen por ON DELETE CASCADE).
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.CONTABILIDAD_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/topico-prueba";
 process.env.CONTABILIDAD_MAX_INTENTOS = "3";
 

@@ -2,6 +2,8 @@
 // Error) y la idempotencia, y las PA TDSI-1044 a TDSI-1047. Pub/Sub (publicar y leer acuses) se
 // simula; las devoluciones y sus avisos van a la BD real y se borran al final (el correlativo
 // DEV- vuelve a su valor). La configuracion se fija ANTES de cargar los modulos.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.INVENTARIO_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/inventario-prueba";
 process.env.INVENTARIO_ACUSES_SUBSCRIPTION = "projects/proyecto-prueba/subscriptions/grupo-a-sub";
 process.env.INVENTARIO_MAX_INTENTOS = "5";

@@ -1,6 +1,8 @@
 // TDSI-51/685/686: POST /api/pagos/online exige el JWT del Sistema Cliente, y
 // GET /api/pagos/online/ventas es el listado real para el Administrador.
 // Usa la base real + facturacion (FACTURACION_URL), igual que marketplaceVentas.test.js.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.MARKETPLACE_FACTURAS_TOPIC = "projects/proyecto-prueba/topics/pagos-facturas-emitidas";
 
 const test = require("node:test");

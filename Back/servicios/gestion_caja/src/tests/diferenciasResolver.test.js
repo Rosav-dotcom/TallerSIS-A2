@@ -1,5 +1,7 @@
 // TDSI-52/698: resolver una diferencia publica el aviso "diferencia_caja" a Contabilidad,
 // con Pub/Sub simulado. BD real; limpia lo que crea.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.CONTABILIDAD_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/topico-a";
 
 const test = require("node:test");

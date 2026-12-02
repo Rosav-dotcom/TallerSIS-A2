@@ -1,6 +1,8 @@
 // TDSI-54/185/682: agrupa los items de venta online por producto (sku), sin contar las
 // anuladas, y publica el reporte en "pagos-productos-vendidos" (Pub/Sub simulado).
 // BD real; limpia lo que crea.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.COMPRAS_PUBSUB_TOPIC = "projects/proyecto-prueba/topics/pagos-productos-vendidos";
 
 const test = require("node:test");

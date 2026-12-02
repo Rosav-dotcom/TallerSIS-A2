@@ -1,5 +1,7 @@
 // TDSI-656: envio del reporte por Pub/Sub con un cliente simulado (no publica en Google).
 // Usa la base real con una fecha reservada para pruebas; borrar el lote borra su envio.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.MODO_AISLADO = "true";
 process.env.CONTABILIDAD_MAX_INTENTOS = "3";
 process.env.PUBSUB_TOPIC = "projects/proyecto-prueba/topics/topico-prueba";

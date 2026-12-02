@@ -1,6 +1,8 @@
 // TDSI-51/179/683/684: suscripcion al topico "marketplace-ventas", con Pub/Sub simulado.
 // Usa la base real + facturacion (FACTURACION_URL) para emitir la factura de verdad;
 // lo que se guarda se borra al final.
+// Estas pruebas miran solo el topico principal: la copia al topico A2 tiene su propia prueba (pubsubA2.test.js).
+process.env.PUBSUB_TOPIC_A2 = "";
 process.env.MARKETPLACE_VENTAS_SUBSCRIPTION = "projects/proyecto-prueba/subscriptions/sub-marketplace";
 process.env.MARKETPLACE_FACTURAS_TOPIC = "projects/proyecto-prueba/topics/pagos-facturas-emitidas";
 

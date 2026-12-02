@@ -37,6 +37,37 @@ function conTiempoLimite(promesa, ms) {
   return Promise.race([promesa, limite]).finally(() => clearTimeout(timer));
 }
 
+// Copia de cada mensaje al topico del grupo A2: todo lo que este servicio publica en Pub/Sub
+// se manda tambien a ese topico, con los mismos datos y atributos, mas "topico_origen" y
+// "servicio". Solo se copia lo que el topico principal ya confirmo, asi un reintento no
+// duplica la copia. Si la copia falla se registra en el log y no se marca como fallido el
+// envio principal. PUBSUB_TOPIC_A2 cambia el topico; vacio ("") desactiva la copia.
+const TOPICO_A2_POR_DEFECTO = "projects/project-a96e5fe1-5ba6-4698-a85/topics/ucb-sis323-sub-a2";
+const SERVICIO = "gestion_pagos";
+
+function topicoA2() {
+  const valor = process.env.PUBSUB_TOPIC_A2;
+  return (valor === undefined ? TOPICO_A2_POR_DEFECTO : valor).trim();
+}
+
+async function copiarATopicoA2(mensaje, attributes, topicoOrigen) {
+  const destino = topicoA2();
+  if (!destino || destino === topicoOrigen) return { ok: false, omitido: true };
+  try {
+    const messageId = await conTiempoLimite(
+      obtenerTopico(destino).publishMessage({
+        json: mensaje,
+        attributes: { ...attributes, topico_origen: String(topicoOrigen), servicio: SERVICIO },
+      }),
+      cfg.PUBSUB_TIMEOUT_MS
+    );
+    return { ok: true, messageId };
+  } catch (e) {
+    console.error(`[pubsub A2] No se pudo copiar el mensaje a ${destino}: ${e.message}`);
+    return { ok: false, error: `Pub/Sub A2: ${e.message}`.slice(0, 400) };
+  }
+}
+
 /** Publica `mensaje` como JSON en `nombreTopico`. Devuelve { ok: true, messageId } o { ok: false, error }. */
 async function publicar(nombreTopico, mensaje, atributos = {}) {
   if (!nombreTopico) return { ok: false, error: "El topico de Pub/Sub no esta configurado" };
@@ -46,7 +77,8 @@ async function publicar(nombreTopico, mensaje, atributos = {}) {
   );
   try {
     const messageId = await conTiempoLimite(obtenerTopico(nombreTopico).publishMessage({ json: mensaje, attributes }), cfg.PUBSUB_TIMEOUT_MS);
-    return { ok: true, messageId };
+    const copiaA2 = await copiarATopicoA2(mensaje, attributes, nombreTopico);
+    return copiaA2.omitido ? { ok: true, messageId } : { ok: true, messageId, copia_a2: copiaA2 };
   } catch (e) {
     return { ok: false, error: `Pub/Sub: ${e.message}`.slice(0, 400) };
   }
@@ -58,4 +90,4 @@ function usarClienteDePrueba(falso) {
   topicos.clear();
 }
 
-module.exports = { publicar, usarClienteDePrueba };
+module.exports = { topicoA2, publicar, usarClienteDePrueba };
