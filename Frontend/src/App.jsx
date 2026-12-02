@@ -1,31 +1,31 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import Navbar from './components/Navbar.jsx'
-import AdminNavbar from './components/AdminNavbar.jsx'
-import Home from './pages/Home.jsx'
-import Login from './pages/Login.jsx'
-import Cajeros from './pages/Cajeros.jsx'
-import Pagos from './pages/Pagos.jsx'
-import Clientes from './pages/Clientes.jsx'
-import Facturas from './pages/Facturas.jsx'
-import TableroIngresos from './pages/TableroIngresos.jsx'
-import CierreCaja from './pages/CierreCaja.jsx'
-import VerificarFactura from './pages/VerificarFactura.jsx'
-import { useAuth } from './context/AuthContext.jsx'
-import { useAdminAuth } from './context/AdminAuthContext.jsx'
-import { rutasEquipo2 } from './rutas/rutasEquipo2.jsx'
-import CierreDiario from './pages/CierreDiario.jsx'
-import HistorialOperaciones from './pages/HistorialOperaciones.jsx'
-import MetasVenta from './pages/MetasVenta.jsx'
-import HorasPico from './pages/HorasPico.jsx'
-import ComparativoMensual from './pages/ComparativoMensual.jsx'
-import Supervisores from './pages/Supervisores.jsx'
-import ProductosVendidos from './pages/ProductosVendidos.jsx'
-import DiferenciasCaja from './pages/DiferenciasCaja.jsx'
-import VentasOnline from './pages/VentasOnline.jsx'
-import LibroVentas from './pages/LibroVentas.jsx'
-import Usuarios from './pages/Usuarios.jsx'
-import './App.css'
-
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import Navbar from './components/Navbar.jsx';
+import AdminNavbar from './components/AdminNavbar.jsx';
+import Home from './pages/Home.jsx';
+import Login from './pages/Login.jsx';
+import Cajeros from './pages/Cajeros.jsx';
+import Pagos from './pages/Pagos.jsx';
+import Clientes from './pages/Clientes.jsx';
+import Facturas from './pages/Facturas.jsx';
+import TableroIngresos from './pages/TableroIngresos.jsx';
+import CierreCaja from './pages/CierreCaja.jsx';
+import VerificarFactura from './pages/VerificarFactura.jsx';
+import { useAuth } from './context/AuthContext.jsx';
+import { useAdminAuth } from './context/AdminAuthContext.jsx';
+import CierreDiario from './pages/CierreDiario.jsx';
+import HistorialOperaciones from './pages/HistorialOperaciones.jsx';
+import MetasVenta from './pages/MetasVenta.jsx';
+import HorasPico from './pages/HorasPico.jsx';
+import ComparativoMensual from './pages/ComparativoMensual.jsx';
+import Supervisores from './pages/Supervisores.jsx';
+import ProductosVendidos from './pages/ProductosVendidos.jsx';
+import DiferenciasCaja from './pages/DiferenciasCaja.jsx';
+import VentasOnline from './pages/VentasOnline.jsx';
+import LibroVentas from './pages/LibroVentas.jsx';
+import Usuarios from './pages/Usuarios.jsx';
+import NuevaDevolucion from './modules/devoluciones/NuevaDevolucion.jsx';
+import DetalleDevolucion from './modules/devoluciones/DetalleDevolucion.jsx';
+import './App.css';
 function RutaProtegida({ children }) {
   const { cajero } = useAuth();
   return cajero ? children : <Navigate to="/login" replace />;
@@ -49,8 +49,11 @@ function App() {
 
         {/* Accesos temporales de desarrollo: solo Administrador autenticado, sin backend */}
         {import.meta.env.DEV && <>
-          <Route path="/admin/pruebas-kpis" element={<RutaProtegidaAdmin>
-            <KpisDevoluciones />
+          <Route path="/admin/pruebas-nueva-devolucion" element={<RutaProtegidaAdmin>
+            <NuevaDevolucion />
+          </RutaProtegidaAdmin>} />
+          <Route path="/admin/pruebas-devoluciones/:codigo" element={<RutaProtegidaAdmin>
+            <DetalleDevolucion />
           </RutaProtegidaAdmin>} />
         </>}
 
@@ -68,27 +71,51 @@ function App() {
           <CierreCaja />
         </RutaProtegida>} />
 
-          {/* Panel de Administración */}
-          <Route path="/admin/cajeros" element={<RutaProtegidaAdmin><Cajeros /></RutaProtegidaAdmin>} />
-          <Route path="/admin/clientes" element={<RutaProtegidaAdmin><Clientes /></RutaProtegidaAdmin>} />
-          <Route path="/admin/tablero" element={<RutaProtegidaAdmin><TableroIngresos /></RutaProtegidaAdmin>} />
-          <Route path="/admin/cierre-diario" element={<RutaProtegidaAdmin><CierreDiario /></RutaProtegidaAdmin>} />
-          <Route path="/admin/historial-operaciones" element={<RutaProtegidaAdmin><HistorialOperaciones /></RutaProtegidaAdmin>} />
-          <Route path="/admin/metas-venta" element={<RutaProtegidaAdmin><MetasVenta /></RutaProtegidaAdmin>} />
-          <Route path="/admin/horas-pico" element={<RutaProtegidaAdmin><HorasPico /></RutaProtegidaAdmin>} />
-          <Route path="/admin/comparativo-mensual" element={<RutaProtegidaAdmin><ComparativoMensual /></RutaProtegidaAdmin>} />
-          <Route path="/admin/supervisores" element={<RutaProtegidaAdmin><Supervisores /></RutaProtegidaAdmin>} />
-          <Route path="/admin/productos-vendidos" element={<RutaProtegidaAdmin><ProductosVendidos /></RutaProtegidaAdmin>} />
-          <Route path="/admin/diferencias" element={<RutaProtegidaAdmin><DiferenciasCaja /></RutaProtegidaAdmin>} />
-          <Route path="/admin/ventas-online" element={<RutaProtegidaAdmin><VentasOnline /></RutaProtegidaAdmin>} />
-          <Route path="/admin/libro-ventas" element={<RutaProtegidaAdmin><LibroVentas /></RutaProtegidaAdmin>} />
-          <Route path="/admin/usuarios" element={<RutaProtegidaAdmin><Usuarios /></RutaProtegidaAdmin>} />
-
-          {/* Equipo 2: Soporte (TDSI-666) */}
-          {rutasEquipo2()}
-        </Routes>
-      </main>
-    </>
-  )
+        {/* Panel de Administración */}
+        <Route path="/admin/cajeros" element={<RutaProtegidaAdmin>
+          <Cajeros />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/clientes" element={<RutaProtegidaAdmin>
+          <Clientes />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/tablero" element={<RutaProtegidaAdmin>
+          <TableroIngresos />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/cierre-diario" element={<RutaProtegidaAdmin>
+          <CierreDiario />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/historial-operaciones" element={<RutaProtegidaAdmin>
+          <HistorialOperaciones />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/metas-venta" element={<RutaProtegidaAdmin>
+          <MetasVenta />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/horas-pico" element={<RutaProtegidaAdmin>
+          <HorasPico />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/comparativo-mensual" element={<RutaProtegidaAdmin>
+          <ComparativoMensual />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/supervisores" element={<RutaProtegidaAdmin>
+          <Supervisores />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/productos-vendidos" element={<RutaProtegidaAdmin>
+          <ProductosVendidos />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/diferencias" element={<RutaProtegidaAdmin>
+          <DiferenciasCaja />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/ventas-online" element={<RutaProtegidaAdmin>
+          <VentasOnline />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/libro-ventas" element={<RutaProtegidaAdmin>
+          <LibroVentas />
+        </RutaProtegidaAdmin>} />
+        <Route path="/admin/usuarios" element={<RutaProtegidaAdmin>
+          <Usuarios />
+        </RutaProtegidaAdmin>} />
+      </Routes>
+    </main>
+  </>);
 }
 export default App;

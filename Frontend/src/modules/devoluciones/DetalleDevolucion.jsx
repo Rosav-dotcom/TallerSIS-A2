@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useRegistrosPrueba, Card, Button, Pill, Field, Sheet, Empty } from './ComponentesDevoluciones.jsx';
 import { money } from './datosPrueba.js';
+import { descargarNotaCreditoPDF, previsualizarNotaCreditoPDF } from './notaCreditoPDF.js';
 export default function DetalleDevolucion() {
   const { codigo } = useParams();
   const [rows, setRows] = useRegistrosPrueba();
@@ -77,7 +78,8 @@ export default function DetalleDevolucion() {
           </p>
           <p>Contabilidad: <Pill>{item.contabilidad}</Pill>
           </p>{item.contabilidad === 'Aceptado' && <p>N.º de asiento: <b>{item.asiento}</b>
-          </p>}<Button kind="outline" onClick={() => preview('Nota de crédito')}>Ver PDF (vista de prueba)</Button> <Button kind="outline" onClick={() => preview('Descarga de nota de crédito')}>Imprimir / guardar PDF (demo)</Button>{['Rechazado', 'Error'].includes(item.contabilidad) && <Button onClick={() => { update({ contabilidad: 'Enviado' }, 'Reenvío a Contabilidad simulado'); setMensaje('Reenvío simulado a Contabilidad'); }}>Reenviar</Button>}</Card>
+          </p>}<Button kind="outline" onClick={() => previsualizarNotaCreditoPDF(item)}>Ver PDF</Button>{' '}
+          <Button kind="outline" onClick={() => descargarNotaCreditoPDF(item)}>Descargar PDF</Button>{['Rechazado', 'Error'].includes(item.contabilidad) && <Button onClick={() => { update({ contabilidad: 'Enviado' }, 'Reenvío a Contabilidad simulado'); setMensaje('Reenvío simulado a Contabilidad'); }}>Reenviar</Button>}</Card>
         <Card title="Aviso a Inventario">
           <p>Estado: <Pill>{item.inventario}</Pill>
           </p>{['Rechazado', 'Error'].includes(item.inventario) && <Button onClick={() => { update({ inventario: 'Enviado' }, 'Reenvío a Inventario simulado'); setMensaje('Reenvío simulado a Inventario'); }}>Reenviar</Button>}</Card>{mensaje && <div className="s4-alert">{mensaje}. Sin conexión real.</div>}</div>

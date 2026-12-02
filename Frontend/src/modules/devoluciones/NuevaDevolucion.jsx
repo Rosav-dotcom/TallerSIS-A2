@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { facturas, totalFactura, plazoPrueba, money, MOTIVOS, CODIGO, leerRegistros, guardarRegistros } from './datosPrueba.js';
 import { Card, Button, Field, Pill, Sheet } from './ComponentesDevoluciones.jsx';
+import { descargarNotaCreditoPDF, previsualizarNotaCreditoPDF } from './notaCreditoPDF.js';
 export default function NuevaDevolucion() {
   const [busca, setBusca] = useState('');
   const [matches, setMatches] = useState([]);
@@ -98,7 +99,16 @@ export default function NuevaDevolucion() {
       </p>
       <p>Motivo: {motivo}</p>
       <p>Reembolso seleccionado: {reembolso}</p>
-      <Button onClick={() => setNota(true)}>Emitir nota de crédito (demo)</Button> <Button kind="outline" onClick={() => { setConfirmado(''); setFact(null); setBusca(''); setStep(0); }}>Nueva devolución</Button>{nota && <p className="s4-alert">Nota de crédito de demostración; no se ha emitido un documento fiscal.</p>}</Card> : <>
+      <Button onClick={() => setNota(true)}>Emitir nota de crédito</Button>
+      <Button kind="outline" onClick={() => { setConfirmado(''); setFact(null); setBusca(''); setStep(0); setNota(false); }}>Nueva devolución</Button>
+      {nota && <div className="s4-alert">
+        <strong>Nota de crédito preparada · documento de prueba</strong>
+        <p>No es un documento fiscal emitido por el backend.</p>
+        <div className="s4-actions">
+          <Button kind="outline" onClick={() => previsualizarNotaCreditoPDF({ codigo: confirmado, factura: fact.numero, cliente: fact.cliente, importe: amount, motivo, tipo: all ? 'Total' : 'Parcial', pago: fact.pago, reembolso, observaciones: obs })}>Ver PDF</Button>
+          <Button onClick={() => descargarNotaCreditoPDF({ codigo: confirmado, factura: fact.numero, cliente: fact.cliente, importe: amount, motivo, tipo: all ? 'Total' : 'Parcial', pago: fact.pago, reembolso, observaciones: obs })}>Descargar PDF</Button>
+        </div>
+      </div>}</Card> : <>
       <div className="s4-steps">{['Comprobante', 'Ítems', 'Motivo', 'Reembolso'].map((s, i) => <div key={s} className={i === step ? 'active' : ''}>
         <b>{i + 1}</b> {s}</div>)}</div>
       <div className="s4-columns">
