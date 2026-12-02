@@ -19,6 +19,8 @@ services:
       - PORT=4004
       - FACTURACION_URL=http://facturacion:4002
       - GESTION_PAGOS_URL=http://gestion_pagos:4005
+      - DEVOLUCIONES_URL=http://devoluciones_reembolsos:4008
+      - SOPORTE_URL=http://soporte:4007
     env_file:
       - ./servicios/gestion_caja/.env
     networks:
@@ -47,6 +49,20 @@ services:
       - PORT=4002
     env_file:
       - ./servicios/facturacion/.env
+    networks:
+      - app-network
+
+  # TDSI-68/213: Devoluciones y reembolsos (Equipo 1). Consulta los comprobantes a facturacion.
+  devoluciones_reembolsos:
+    build: ./servicios/devoluciones_reembolsos
+    ports:
+      - "4008:4008"
+    environment:
+      - NODE_ENV=development
+      - PORT=4008
+      - FACTURACION_URL=http://facturacion:4002
+    env_file:
+      - ./servicios/devoluciones_reembolsos/.env
     networks:
       - app-network
 

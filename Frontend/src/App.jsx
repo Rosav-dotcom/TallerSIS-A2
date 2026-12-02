@@ -27,35 +27,46 @@ import Usuarios from './pages/Usuarios.jsx'
 import './App.css'
 
 function RutaProtegida({ children }) {
-  const { cajero } = useAuth()
-  return cajero ? children : <Navigate to="/login" replace />
+  const { cajero } = useAuth();
+  return cajero ? children : <Navigate to="/login" replace />;
 }
-
 function RutaProtegidaAdmin({ children }) {
-  const { administrador } = useAdminAuth()
-  return administrador ? children : <Navigate to="/login" replace />
+  const { administrador } = useAdminAuth();
+  return administrador ? children : <Navigate to="/login" replace />;
 }
-
 function App() {
-  const { pathname } = useLocation()
-  const esPantallaLogin = pathname === '/login'
-  const esSeccionAdmin = pathname.startsWith('/admin')
+  const { pathname } = useLocation();
+  const esPantallaLogin = pathname === '/login';
+  const esSeccionAdmin = pathname.startsWith('/admin');
   // TDSI-38: pagina publica (sin login) a la que lleva el QR de la factura.
-  const esPaginaPublica = pathname.startsWith('/facturas/verificar/')
+  const esPaginaPublica = pathname.startsWith('/facturas/verificar/');
+  return (<>
+    {!esPantallaLogin && !esPaginaPublica && (esSeccionAdmin ? <AdminNavbar /> : <Navbar />)}
+    <main className={esPantallaLogin || esPaginaPublica ? undefined : esSeccionAdmin ? 'container container-ancho con-barra-lateral' : 'container'}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/facturas/verificar/:token" element={<VerificarFactura />} />
 
-  return (
-    <>
-      {!esPantallaLogin && !esPaginaPublica && (esSeccionAdmin ? <AdminNavbar /> : <Navbar />)}
-      <main className={esPantallaLogin || esPaginaPublica ? undefined : esSeccionAdmin ? 'container container-ancho con-barra-lateral' : 'container'}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/facturas/verificar/:token" element={<VerificarFactura />} />
+        {/* Accesos temporales de desarrollo: solo Administrador autenticado, sin backend */}
+        {import.meta.env.DEV && <>
+          <Route path="/admin/pruebas-kpis" element={<RutaProtegidaAdmin>
+            <KpisDevoluciones />
+          </RutaProtegidaAdmin>} />
+        </>}
 
-          {/* Rutas del cajero */}
-          <Route path="/" element={<RutaProtegida><Home /></RutaProtegida>} />
-          <Route path="/pagos" element={<RutaProtegida><Pagos /></RutaProtegida>} />
-          <Route path="/facturas" element={<RutaProtegida><Facturas /></RutaProtegida>} />
-          <Route path="/cierre-caja" element={<RutaProtegida><CierreCaja /></RutaProtegida>} />
+        {/* Rutas del cajero */}
+        <Route path="/" element={<RutaProtegida>
+          <Home />
+        </RutaProtegida>} />
+        <Route path="/pagos" element={<RutaProtegida>
+          <Pagos />
+        </RutaProtegida>} />
+        <Route path="/facturas" element={<RutaProtegida>
+          <Facturas />
+        </RutaProtegida>} />
+        <Route path="/cierre-caja" element={<RutaProtegida>
+          <CierreCaja />
+        </RutaProtegida>} />
 
           {/* Panel de Administración */}
           <Route path="/admin/cajeros" element={<RutaProtegidaAdmin><Cajeros /></RutaProtegidaAdmin>} />
@@ -80,5 +91,4 @@ function App() {
     </>
   )
 }
-
-export default App
+export default App;
