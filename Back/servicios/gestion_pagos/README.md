@@ -347,6 +347,12 @@ GET /api/pagos/metodos?desde=2026-10-15&hasta=2026-10-17&caja_id=DEMO-MET-CAJA-1
 
 ---
 
+## 4.8. Reversión de pagos con tarjeta (TDSI-74)
+
+`POST /api/pagos/reversiones` (con token del Sistema Cliente de Devoluciones), `GET /api/pagos/reversiones`, `GET /api/pagos/reversiones/:id` y `POST /api/pagos/reversiones/:id/reintentar`. Revierte lo pagado con tarjeta en la pasarela (simulada, con reintentos) y deja esas filas en `Revertido`.
+
+Contrato completo para el Equipo 1: [`docs/contrato-reversion.md`](docs/contrato-reversion.md).
+
 # 5. Módulo de Clientes Frecuentes
 
 El módulo de clientes frecuentes permite identificar y reutilizar los datos de clientes mediante su **NIT**, facilitando el proceso de facturación y evitando que el cajero tenga que ingresar nuevamente la información de un cliente recurrente.
@@ -658,3 +664,43 @@ http://localhost:4005
 | `POST` | `/api/clientes`                    | Registra o actualiza un cliente        |
 | `GET`  | `/api/pagos/historial-cajeros`     | Historial de operaciones de cajeros con resumen por cajero y por día |
 | `GET`  | `/api/pagos/metodos`               | Monitoreo por método de pago (cantidad, monto, porcentaje y mixtos desglosados) |
+
+# Vales de compra (TDSI-75)
+
+Tabla `pagos.vales_compra` (TDSI-227): código único `VAL-XXXX-XXXX`, monto, saldo, fecha de emisión y de expiración, estado (`Activo`, `Usado`, `Expirado`) y la devolución que lo generó. Es la única tabla de vales del sistema: Devoluciones solo guarda el código.
+
+| Método | Ruta | Token | Qué hace | Subtarea |
+|---|---|---|---|---|
+| POST | `/api/pagos/vales` | Sí (Devoluciones) | Genera un vale: `{ monto, emitido_por, devolucion_id?, dias_validez? }`. Código único `VAL-XXXX-XXXX`, saldo = monto, vence en `dias_validez` días de Bolivia (por defecto `VALE_DIAS_VALIDEZ`, 90). 201 con el vale. | TDSI-1032 |
+| GET | `/api/pagos/vales/:codigo` | No | Saldo y estado del vale: `codigo`, `monto`, `saldo`, `estado`, `emitido_en`, `expira_en` (AAAA-MM-DD), `dias_restantes`, `devolucion_id`. Acepta minúsculas. 400 si el código no tiene el formato, 404 si no existe. | TDSI-1081 |
+| GET | `/api/pagos/vales?estado=&codigo=&devolucion_id=` | No | Lista para la tabla (más nuevos primero, máx. 100). `codigo` busca por parte del código. | TDSI-1081 |
+
+Contrato completo para el Equipo 1 y la pantalla: [`docs/contrato-vales.md`](docs/contrato-vales.md).
+
+**Vencimiento (TDSI-1109):** al consultar un vale (o la lista), los vales `Activo` cuyo `expira_en` ya pasó (día de Bolivia) se guardan como `Expirado` y se devuelven así. Un vale vence al terminar su último día: el día de `expira_en` todavía se puede usar.
+
+# Comprobante de la devolución por correo (TDSI-79)
+
+Al terminar una devolución, el cliente recibe por correo el comprobante del reembolso y la nota de crédito en PDF. Usa el mismo envío que las facturas (TDSI-14, `emailService.js`): sin credenciales SMTP el correo se **simula** y se guarda como `Enviado` con `simulado: true`.
+
+| Método | Ruta | Token | Qué hace | Subtarea |
+|---|---|---|---|---|
+| POST | `/api/pagos/comprobantes/reembolso` | Sí (Devoluciones) | `{ email, devolucion_id, cliente?, nota_credito?, reembolso? }`. El monto se lee de su dueño: `reembolso.reversion_id` (tarjeta, TDSI-74, debe estar CONFIRMADA), `reembolso.vale_codigo` (vale, TDSI-75) o `reembolso: { metodo: "Efectivo"\|"QR", monto }`. Adjunta el PDF de `nota_credito` que genera Facturación (TDSI-73). 201 con el envío, también si el correo falló (queda en `Error`). | TDSI-235, TDSI-1083 |
+| GET | `/api/pagos/comprobantes/envios?devolucion_id=&estado=` | No | Envíos de una devolución (más nuevos primero). | TDSI-1121 |
+| GET | `/api/pagos/comprobantes/envios/:id` | No | Un envío: `estado` (`Pendiente`, `Enviado`, `Error`), `ultimo_error`, `intentos`, `puede_reenviar`. | TDSI-1121 |
+| POST | `/api/pagos/comprobantes/envios/:id/reenviar` | No | Vuelve a mandarlo, opcionalmente a otro correo: `{ email? }`. 409 si ya se está enviando. | TDSI-1121 |
+
+Tabla `pagos.comprobantes_envios`. Contrato completo: [`docs/contrato-comprobantes.md`](docs/contrato-comprobantes.md).
+# Tablero de KPIs · pestaña "Ventas" (TDSI-640)
+
+`GET /api/kpis/ventas?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&caja_id=&cajero_id=`. Sin fechas usa el mes en curso hasta hoy; el periodo máximo es de 366 días. Devuelve las 5 tarjetas de la pestaña con su `valor`, `semaforo` (`En meta`, `Atención`, `Fuera de meta`, `Referencia` o `Sin datos`), `detalle`, `formula` y `meta` exactas, y los datos de cada gráfico:
+
+| Tarjeta (`data.kpis.*`) | KPI | Gráfico | De dónde sale |
+|---|---|---|---|
+| `ticket_promedio` | KPI-1 Ticket promedio (Bs), comparado con el mes anterior | `por_dia` (línea) | Ventas APROBADAS en caja, con la misma definición del historial de cajeros (TDSI-19/33) |
+| `tasa_anulacion` | KPI-2 Tasa de anulación por cajero (% y Bs) | `por_cajero` (barras) | El mismo conteo de anuladas del historial de cajeros (TDSI-19) |
+| `mix_metodos` | KPI-5 Mix de métodos de pago (tarjeta "Pago en efectivo") | `metodos` (dona, suma 100 %) | El mismo cálculo de `GET /api/pagos/metodos` (TDSI-34) |
+| `cumplimiento_meta` | KPI-6 Cumplimiento de meta de ventas, del último día del periodo | `por_caja` | `GET /api/metas?fecha=` de Gestión de caja (TDSI-58, `GESTION_CAJA_URL`) |
+| `tasa_canceladas` | KPI-8 Tasa de ventas canceladas antes del cobro, con el motivo más frecuente | `por_motivo` | `pagos.ventas_canceladas` (TDSI-45) |
+
+Si Gestión de caja no responde, solo la tarjeta KPI-6 queda en `Sin datos` y las otras 4 se responden igual. Fórmulas, reglas y consultas para comprobarlas a mano: [`docs/kpis-ventas.md`](docs/kpis-ventas.md). Diagrama de secuencia del cálculo y despliegue (TDSI-652): [`docs/diagrama-secuencia-kpis.md`](docs/diagrama-secuencia-kpis.md).

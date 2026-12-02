@@ -38,9 +38,12 @@ app.get("/health", async (req, res) => {
 });
 
 app.use("/api/pagos/monitoreo", monitoreoRoutes); // TDSI-23/426 (antes de /api/pagos)
+app.use("/api/pagos/vales", require("./routes/valesRoutes")); // TDSI-75 (antes de /api/pagos)
 app.use("/api/pagos/revision", revisionRoutes); // TDSI-27/131 (antes de /api/pagos)
 app.use("/api/pagos/historial-cajeros", historialCajerosRoutes); // TDSI-33/434 (antes de /api/pagos)
 app.use("/api/pagos/metodos", metodosPagoRoutes); // TDSI-34/438 (antes de /api/pagos)
+app.use("/api/pagos/reversiones", require("./routes/reversionRoutes")); // TDSI-74/1026 (antes de /api/pagos)
+app.use("/api/pagos/comprobantes", require("./routes/comprobantesRoutes")); // TDSI-79/235 (antes de /api/pagos)
 app.use("/api/pagos", require("./routes/resumenAutorizacionRoutes")); // TDSI-59/195
 app.use("/api/pagos", pagosRoutes);
 app.use("/api/pagos", pagoMixtoRoutes);
@@ -48,6 +51,7 @@ app.use("/api/pagos/resumen-turno", resumenVentasRoutes); // TDSI-101
 app.use("/auth", authRoutes);
 app.use("/transacciones", require("./routes/transaccionesEstadoRoutes")); // TDSI-14
 app.use("/api/tablero", tableroRoutes); // TDSI-16
+app.use("/api/kpis", require("./routes/kpisVentasRoutes").crearKpisVentasRoutes()); // TDSI-640/650: Tablero de KPIs, pestaña "Ventas"
 app.use("/api/facturas", facturaDocumentoRoutes); // TDSI-108
 app.use("/api/cobros", cobrosRoutes); // TDSI-29/549
 app.use("/api/cobros", cobroQrRoutes); // TDSI-39/531

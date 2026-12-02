@@ -308,10 +308,12 @@ ALTER TABLE pagos.revisiones_transaccion ENABLE ROW LEVEL SECURITY;
 -- inmediata con PIN (TDSI-306/17): el cajero elige una u otra segun si hay
 -- un supervisor a mano o no.
 -- ==========================================================================
+-- 'Revertido' (TDSI-225, mas abajo) tambien se incluye aqui: si este script se vuelve a
+-- ejecutar cuando ya hay pagos revertidos, este CHECK no debe rechazarlos.
 ALTER TABLE pagos.transacciones DROP CONSTRAINT IF EXISTS transacciones_estado_check;
 ALTER TABLE pagos.transacciones
     ADD CONSTRAINT transacciones_estado_check
-    CHECK (estado::text = ANY (ARRAY['Registrado','AnulacionSolicitada','Anulado']::varchar[]));
+    CHECK (estado::text = ANY (ARRAY['Registrado','AnulacionSolicitada','Anulado','Revertido']::varchar[]));
 
 CREATE TABLE IF NOT EXISTS pagos.solicitudes_anulacion (
     id                 BIGSERIAL PRIMARY KEY,
@@ -591,6 +593,37 @@ WHERE NOT EXISTS (SELECT 1 FROM pagos.tipo_cambio);
 ALTER TABLE pagos.tipo_cambio ENABLE ROW LEVEL SECURITY;
 
 -- ==========================================================================
+-- TDSI-75/227: vales de compra (saldo a favor) con codigo unico y vencimiento.
+-- Acuerdo de equipo (un dato, un dueño): es la UNICA tabla de vales del
+-- sistema. Devoluciones no tiene la suya (devoluciones.vales_compra se retira
+-- en TDSI-217): solo guarda el codigo del vale como referencia.
+--   codigo      VAL-XXXX-XXXX, unico (lo genera gestion_pagos, TDSI-1032)
+--   monto       valor con el que se emitio; saldo = lo que queda por usar
+--   expira_en   ultimo dia en que se puede usar (dia de Bolivia, incluido)
+--   estado      Activo -> Usado (saldo 0) | Expirado (vencido, TDSI-1109)
+-- ==========================================================================
+CREATE TABLE IF NOT EXISTS pagos.vales_compra (
+    id              BIGSERIAL PRIMARY KEY,
+    codigo          VARCHAR(20)   NOT NULL UNIQUE,
+    monto           NUMERIC(14,2) NOT NULL CHECK (monto > 0),
+    saldo           NUMERIC(14,2) NOT NULL CHECK (saldo >= 0),
+    emitido_en      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    expira_en       DATE          NOT NULL,
+    estado          VARCHAR(20)   NOT NULL DEFAULT 'Activo'
+                    CHECK (estado IN ('Activo','Usado','Expirado')),
+    devolucion_id   VARCHAR(60),               -- devolucion del Equipo 1 que lo genero
+    emitido_por     VARCHAR(100)  NOT NULL,
+    actualizado_en  TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    CONSTRAINT vale_saldo_hasta_monto CHECK (saldo <= monto),
+    CONSTRAINT vale_usado_sin_saldo   CHECK (estado <> 'Usado' OR saldo = 0),
+    CONSTRAINT vale_expira_despues    CHECK (expira_en >= (emitido_en AT TIME ZONE 'America/La_Paz')::date)
+);
+CREATE INDEX IF NOT EXISTS idx_vales_compra_estado     ON pagos.vales_compra (estado, expira_en);
+CREATE INDEX IF NOT EXISTS idx_vales_compra_devolucion ON pagos.vales_compra (devolucion_id);
+
+ALTER TABLE pagos.vales_compra ENABLE ROW LEVEL SECURITY;
+
+-- ==========================================================================
 -- TDSI-42/813: faltaba guardar con que moneda pago el cliente cuando elige
 -- "Efectivo en dolares" -- el endpoint de calcular-vuelto (TDSI-812) y la
 -- leyenda del PDF (TDSI-814) ya existian, pero la venta nunca guardaba estos
@@ -613,3 +646,75 @@ ALTER TABLE pagos.transacciones
 -- ==========================================================================
 ALTER TABLE pagos.ventas_online
     ADD COLUMN IF NOT EXISTS email VARCHAR(150);
+
+-- ==========================================================================
+-- TDSI-74/225: reversion de un pago con tarjeta (devoluciones).
+-- Acuerdo de equipo (un dato, un dueño): la reversion la hace y la guarda
+-- gestion_pagos; devoluciones solo guarda la referencia (reversion_id).
+--
+-- 1. Nuevo estado 'Revertido' para las filas de pagos.transacciones: solo la
+--    fila pagada con Tarjeta pasa a Revertido (en un pago mixto, la otra parte
+--    no cambia). Todos los totales filtran estado = 'Registrado', asi que un
+--    pago revertido deja de sumarse en los totales del dia (TDSI-1030).
+-- 2. pagos.reversiones: una reversion por venta (UNIQUE id_transaccion, asi no
+--    se puede revertir dos veces) con su envio a la pasarela y los reintentos.
+--      ENVIADA    -> registrada y enviandose a la pasarela
+--      CONFIRMADA -> la pasarela la acepto; las filas de tarjeta quedan Revertido
+--      ERROR      -> la pasarela fallo en todos los intentos; se puede reintentar
+-- ==========================================================================
+ALTER TABLE pagos.transacciones DROP CONSTRAINT IF EXISTS transacciones_estado_check;
+ALTER TABLE pagos.transacciones
+    ADD CONSTRAINT transacciones_estado_check
+    CHECK (estado::text = ANY (ARRAY['Registrado','AnulacionSolicitada','Anulado','Revertido']::varchar[]));
+
+CREATE TABLE IF NOT EXISTS pagos.reversiones (
+    id                   BIGSERIAL PRIMARY KEY,
+    id_transaccion       VARCHAR(60)   NOT NULL,
+    metodo               VARCHAR(20)   NOT NULL DEFAULT 'Tarjeta' CHECK (metodo IN ('Tarjeta')),
+    monto                NUMERIC(14,2) NOT NULL CHECK (monto > 0),
+    motivo               VARCHAR(300)  NOT NULL CHECK (length(trim(motivo)) > 0),
+    devolucion_id        VARCHAR(60),               -- referencia a la devolucion del Equipo 1
+    solicitado_por       VARCHAR(100)  NOT NULL,     -- Encargado de Devoluciones
+    estado               VARCHAR(20)   NOT NULL DEFAULT 'ENVIADA'
+                         CHECK (estado IN ('ENVIADA','CONFIRMADA','ERROR')),
+    intentos             INT           NOT NULL DEFAULT 0 CHECK (intentos >= 0),
+    ultimo_error         VARCHAR(300),
+    referencia_pasarela  VARCHAR(60),
+    creado_en            TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    actualizado_en       TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    confirmado_en        TIMESTAMPTZ,
+    CONSTRAINT uq_reversion_transaccion UNIQUE (id_transaccion),
+    CONSTRAINT reversion_confirmada_con_referencia
+        CHECK (estado <> 'CONFIRMADA' OR (referencia_pasarela IS NOT NULL AND confirmado_en IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_reversiones_estado ON pagos.reversiones (estado);
+CREATE INDEX IF NOT EXISTS idx_reversiones_devolucion ON pagos.reversiones (devolucion_id);
+
+ALTER TABLE pagos.reversiones ENABLE ROW LEVEL SECURITY;
+
+-- ==========================================================================
+-- TDSI-79/1121: estado de cada correo con el comprobante de una devolucion
+-- (nota de credito, reembolso o vale). Devoluciones no guarda una copia:
+-- solo la referencia al envio (TDSI-217). "datos" guarda el comprobante que
+-- se mando, para poder reenviarlo igual aunque se corrija el correo.
+-- ==========================================================================
+CREATE TABLE IF NOT EXISTS pagos.comprobantes_envios (
+    id              BIGSERIAL PRIMARY KEY,
+    tipo            VARCHAR(20)  NOT NULL CHECK (tipo IN ('NOTA_CREDITO','REEMBOLSO','VALE')),
+    devolucion_id   VARCHAR(60)  NOT NULL,
+    email           VARCHAR(150) NOT NULL,
+    nota_credito    VARCHAR(20),
+    estado          VARCHAR(20)  NOT NULL DEFAULT 'Pendiente' CHECK (estado IN ('Pendiente','Enviado','Error')),
+    simulado        BOOLEAN      NOT NULL DEFAULT false,  -- sin credenciales SMTP (ver emailService.js)
+    intentos        INT          NOT NULL DEFAULT 0 CHECK (intentos >= 0),
+    ultimo_error    VARCHAR(300),
+    datos           JSONB        NOT NULL,
+    creado_en       TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    actualizado_en  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    enviado_en      TIMESTAMPTZ,
+    CONSTRAINT comprobante_enviado_con_fecha CHECK (estado <> 'Enviado' OR enviado_en IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS idx_comprobantes_envios_devolucion ON pagos.comprobantes_envios (devolucion_id);
+CREATE INDEX IF NOT EXISTS idx_comprobantes_envios_estado ON pagos.comprobantes_envios (estado);
+
+ALTER TABLE pagos.comprobantes_envios ENABLE ROW LEVEL SECURITY;
