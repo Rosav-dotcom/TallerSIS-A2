@@ -400,3 +400,9 @@
 .tab-subtitulo--codigo {
   font-family: var(--font-base);
 }
+
+/* TDSI-226: chip "Revertido" antes del estado de revisión, en la misma celda */
+.rt-revertido {
+  display: inline-block;
+  margin-right: var(--espacio-2);
+}

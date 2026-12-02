@@ -13,3 +13,7 @@ export function mensajeDeError(err) {
   if (err instanceof TypeError) return 'No se pudo conectar con el servicio de Pagos.'
   return err.message
 }
+
+// "AAAA-MM-DD" (día de Bolivia) sin correrlo por la zona horaria del navegador.
+const DIA = new Intl.DateTimeFormat('es-BO', { dateStyle: 'medium', timeZone: 'UTC' })
+export const dia = (aaaammdd) => (aaaammdd ? DIA.format(new Date(`${aaaammdd}T00:00:00Z`)) : VACIO)

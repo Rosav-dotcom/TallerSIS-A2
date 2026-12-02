@@ -348,7 +348,7 @@ export default function PanelRevisionTransacciones() {
                           <th>Hora</th>
                           <th>Método</th>
                           <th className="ui-num">Monto</th>
-                          <th>Estado de revisión</th>
+                          <th>Estado</th>
                           <th aria-label="Acciones" />
                         </tr>
                       </thead>
@@ -363,6 +363,12 @@ export default function PanelRevisionTransacciones() {
                               <td>{Array.isArray(t.metodos) ? t.metodos.join(', ') : t.metodos}</td>
                               <td className="ui-num">{formatearMoneda(t.total)}</td>
                               <td>
+                                {/* TDSI-226: venta con tarjeta revertida por una devolución (TDSI-74); ya no suma en los totales */}
+                                {t.estado === 'REVERTIDA' && (
+                                  <span className="rt-revertido">
+                                    <Chip tono="info">Revertido</Chip>
+                                  </span>
+                                )}
                                 <Chip
                                   tono={
                                     clave === 'REVISADA' ? 'exito' : clave === 'OBSERVADA' ? 'error' : 'advertencia'

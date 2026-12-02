@@ -11,7 +11,7 @@ import {
   SOPORTE_ACTIVO,
   SoporteIncidente,
 } from '../modules/soporte'
-import { COMPROBANTE_ACTIVO, ComprobanteReembolso } from '../modules/pagos'
+import { COMPROBANTE_ACTIVO, ComprobanteReembolso, ValesCompra } from '../modules/pagos'
 import { KPIS_ACTIVO, TableroKpis } from '../modules/kpis'
 
 // TDSI-666: rutas del Equipo 2. Todo lo que cuelga de /soporte pasa por un solo guardia:
@@ -21,7 +21,7 @@ import { KPIS_ACTIVO, TableroKpis } from '../modules/kpis'
 const ROLES_SOPORTE = ['USUARIO_SOPORTE']
 // TDSI-1073: la bandeja de incidentes escalados es solo del Administrador.
 const ROLES_ADMIN = ['ADMINISTRADOR']
-// TDSI-236: el comprobante de reembolso lo abre el Encargado de Devoluciones.
+// TDSI-236 y TDSI-228: el comprobante de reembolso y los vales los abre el Encargado de Devoluciones.
 const ROLES_DEVOLUCIONES = ['ENCARGADO_DEVOLUCIONES']
 
 // Se llama como función dentro de <Routes> ({rutasEquipo2()}), porque <Routes> solo acepta <Route>.
@@ -31,8 +31,9 @@ export function rutasEquipo2() {
     <>
       {rutasSoporte()}
       {COMPROBANTE_ACTIVO && (
-        <Route path="/devoluciones/:codigo/comprobante" element={<GuardiaRol roles={ROLES_DEVOLUCIONES} />}>
-          <Route index element={<ComprobanteReembolso />} />
+        <Route path="/devoluciones" element={<GuardiaRol roles={ROLES_DEVOLUCIONES} />}>
+          <Route path="vales" element={<ValesCompra />} />
+          <Route path=":codigo/comprobante" element={<ComprobanteReembolso />} />
         </Route>
       )}
       {/* TDSI-640: Tablero de KPIs del Administrador (Inicio > "Tablero de KPIs") */}
