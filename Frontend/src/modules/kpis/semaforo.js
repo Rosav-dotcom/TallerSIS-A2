@@ -18,5 +18,6 @@ export function valorKpi(valor, unidad) {
   if (valor === null || valor === undefined) return '—'
   if (unidad === 'Bs') return `Bs ${NUMERO(2).format(valor)}`
   if (unidad === '%') return `${NUMERO(1).format(valor)} %`
+  if (unidad === 'min' || unidad === 'h') return `${NUMERO(1).format(valor)} ${unidad}`
   return NUMERO(0).format(valor)
 }

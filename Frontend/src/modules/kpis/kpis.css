@@ -114,3 +114,14 @@
   padding-top: var(--espacio-3);
   border-top: 1px solid var(--border);
 }
+
+/* TDSI-1131: barra de filtros del tablero */
+.kpi-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 12px 0 16px;
+}
+.kpi-filtros > * { min-width: 150px; flex: 1 1 150px; }
+.kpi-filtros-acciones { display: flex; gap: 8px; flex: 0 0 auto; }
