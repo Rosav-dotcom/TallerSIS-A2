@@ -13,6 +13,9 @@ async function obtenerPerfil(authorization, { fetchImpl = fetch } = {}) {
   const [esquema, token] = String(authorization || "").split(" ");
   if (esquema !== "Bearer" || !token) throw new AppError("Token de acceso requerido", 401);
 
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new AppError("Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en gestion_caja: no se puede validar la sesion.", 503);
+  }
   let respuesta;
   try {
     respuesta = await fetchImpl(`${SUPABASE_URL}/auth/v1/user`, {

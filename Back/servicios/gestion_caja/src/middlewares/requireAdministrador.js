@@ -19,6 +19,11 @@ function requireRol(...roles) {
       return noAutorizado(res, "Token de acceso requerido");
     }
 
+    // Sin Supabase Auth configurado o caido no se puede validar la sesion: 503 con un mensaje
+    // claro (antes salia "Error interno del servidor" y el Tablero de KPIs no decia por que).
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      return res.status(503).json({ ok: false, mensaje: "Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en gestion_caja: no se puede validar la sesion." });
+    }
     let usuario;
     try {
       const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
@@ -27,7 +32,7 @@ function requireRol(...roles) {
       if (!r.ok) return noAutorizado(res, "Token invalido o vencido");
       usuario = await r.json();
     } catch (e) {
-      return next(e);
+      return res.status(503).json({ ok: false, mensaje: "No se pudo validar la sesion en este momento (Supabase Auth no responde)." });
     }
 
     try {

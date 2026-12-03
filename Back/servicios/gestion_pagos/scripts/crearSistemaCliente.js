@@ -8,11 +8,20 @@ async function main() {
   const nombre = resto.join(" ");
   if (!clientId || !nombre) {
     console.error('Uso: npm run crear-cliente -- <client_id> "<nombre>"');
+    console.error("Opcional: CLIENTE_SECRET=<secreto> para usar un secreto propio (minimo 32 caracteres).");
     process.exitCode = 1;
     return;
   }
 
-  const secret = crypto.randomBytes(32).toString("hex");
+  // Si viene CLIENTE_SECRET se usa ese (asi se puede poner el mismo valor en el .env del otro
+  // servicio antes de crearlo); si no, se genera uno al azar.
+  const propio = (process.env.CLIENTE_SECRET || "").trim();
+  if (propio && propio.length < 32) {
+    console.error("CLIENTE_SECRET debe tener al menos 32 caracteres.");
+    process.exitCode = 1;
+    return;
+  }
+  const secret = propio || crypto.randomBytes(32).toString("hex");
   const sistema = await repo.crear({
     client_id: clientId,
     nombre,
