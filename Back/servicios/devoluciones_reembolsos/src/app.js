@@ -6,7 +6,7 @@ const { query } = require("./config/db");
 // TDSI-213: la app se arma aparte de index.js para poder probarla sin abrir el puerto.
 const app = express();
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ["Content-Disposition"] })); // el frontend lee el nombre del Excel del reporte
 app.use(express.json());
 
 app.get("/devoluciones", (req, res) => {

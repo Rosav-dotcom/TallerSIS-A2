@@ -17,13 +17,9 @@ import { FEATURES } from './config/features.js'
 import { rutasEquipo2 } from './rutas/rutasEquipo2.jsx'
 import MenuRol from './modules/devoluciones/MenuRol.jsx'
 import NuevaDevolucion from './modules/devoluciones/NuevaDevolucion.jsx'
-// Vistas de prueba del Equipo 1 (datos ficticios, solo en desarrollo)
-import NuevaDevolucionDemo from './modules/devoluciones/NuevaDevolucionDemo.jsx'
 import ListaDevoluciones from './modules/devoluciones/ListaDevoluciones.jsx'
 import DetalleDevolucion from './modules/devoluciones/DetalleDevolucion.jsx'
-import PanelDevoluciones from './modules/devoluciones/PanelDevoluciones.jsx'
 import ReportesDevoluciones from './modules/devoluciones/ReportesDevoluciones.jsx'
-import KpisDevoluciones from './modules/devoluciones/KpisDevoluciones.jsx'
 import CierreDiario from './pages/CierreDiario.jsx'
 import HistorialOperaciones from './pages/HistorialOperaciones.jsx'
 import MetasVenta from './pages/MetasVenta.jsx'
@@ -70,37 +66,10 @@ function App() {
           {/* Equipo 1: Devoluciones (TDSI-68) */}
           {FEATURES.devoluciones && <Route path="/devoluciones" element={<Navigate to="/devoluciones/nueva" replace />} />}
           {FEATURES.devoluciones && <Route path="/devoluciones/nueva" element={<RutaPorRol roles={['ENCARGADO_DEVOLUCIONES']}><NuevaDevolucion /></RutaPorRol>} />}
-
-          {/* TDSI-68: acceso de prueba SOLO con Vite en desarrollo y sesión Administrador.
-              No se publica en producción y no modifica la protección de /devoluciones/nueva. */}
-          {import.meta.env.DEV && (
-            <Route
-              path="/admin/demo-nueva-devolucion"
-              element={
-                <RutaPorRol roles={['ADMINISTRADOR']}>
-                  <section aria-label="Prueba de Nueva devolución">
-                    <div className="dev-aviso-demo" role="note">
-                      <strong>Vista de prueba · TDSI-68</strong>
-                      <span>Acceso temporal para Administrador en desarrollo. La búsqueda utiliza el backend real del puerto 4008; no crea devoluciones.</span>
-                    </div>
-                    <NuevaDevolucion />
-                  </section>
-                </RutaPorRol>
-              }
-            />
-          )}
-
-          {/* Accesos de prueba del Equipo 1: solo con Vite en desarrollo y sesión de Administrador */}
-          {import.meta.env.DEV && (
-            <>
-              <Route path="/admin/pruebas-nueva-devolucion" element={<RutaProtegidaAdmin><NuevaDevolucionDemo /></RutaProtegidaAdmin>} />
-              <Route path="/admin/pruebas-devoluciones" element={<RutaProtegidaAdmin><ListaDevoluciones /></RutaProtegidaAdmin>} />
-              <Route path="/admin/pruebas-devoluciones/:codigo" element={<RutaProtegidaAdmin><DetalleDevolucion /></RutaProtegidaAdmin>} />
-              <Route path="/admin/pruebas-devoluciones-caja" element={<RutaProtegidaAdmin><PanelDevoluciones /></RutaProtegidaAdmin>} />
-              <Route path="/admin/pruebas-reportes-devoluciones" element={<RutaProtegidaAdmin><ReportesDevoluciones /></RutaProtegidaAdmin>} />
-              <Route path="/admin/pruebas-kpis" element={<RutaProtegidaAdmin><KpisDevoluciones /></RutaProtegidaAdmin>} />
-            </>
-          )}
+          {FEATURES.devoluciones && <Route path="/devoluciones/lista" element={<RutaPorRol roles={['ENCARGADO_DEVOLUCIONES']}><ListaDevoluciones /></RutaPorRol>} />}
+          {FEATURES.devoluciones && <Route path="/devoluciones/reportes" element={<RutaPorRol roles={['ENCARGADO_DEVOLUCIONES']}><ReportesDevoluciones /></RutaPorRol>} />}
+          {/* /devoluciones/vales y /devoluciones/:codigo/comprobante son del Equipo 2 (rutasEquipo2) */}
+          {FEATURES.devoluciones && <Route path="/devoluciones/:codigo" element={<RutaPorRol roles={['ENCARGADO_DEVOLUCIONES']}><DetalleDevolucion /></RutaPorRol>} />}
 
           {/* Rutas del cajero */}
           <Route path="/" element={<RutaProtegida><Home /></RutaProtegida>} />

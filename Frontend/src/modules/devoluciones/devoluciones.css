@@ -564,3 +564,31 @@
 /* Ruta temporal de pruebas de TDSI-68, visible solamente en desarrollo. */
 .dev-aviso-demo { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid var(--border); border-left: 4px solid var(--navy); border-radius: var(--radio-control); background: var(--surface); color: var(--texto, #1C2230); }
 .dev-aviso-demo span { color: var(--muted); font-size: 0.875rem; }
+
+/* Pantallas conectadas al backend (lista, detalle, reportes y asistente completo) */
+.dev-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.dev-filtros > * { flex: 1 1 160px; min-width: 150px; }
+.dev-filtros-acciones { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+.dev-titulo-fila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dev-titulo-fila h1 { margin: 0; }
+.dev-enlace { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.dev-acciones-columna { display: flex; flex-direction: column; gap: 8px; }
+.dev-datos.dev-datos-una { grid-template-columns: 1fr; }
+.dev-opciones { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.dev-cantidad { width: 90px; padding: 6px 8px; }
+.dev-condicion { padding: 6px 8px; max-width: 220px; }
+.dev-error { display: block; color: var(--color-error, #b42318); }
+.ui-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dev-acciones { gap: var(--espacio-3); flex-wrap: wrap; }

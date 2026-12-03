@@ -9,9 +9,9 @@ import './devoluciones.css'
 const OPCIONES = {
   ENCARGADO_DEVOLUCIONES: [
     { nombre: 'Nueva devolución', ruta: '/devoluciones/nueva', icono: FilePlus2, disponible: true },
-    { nombre: 'Devoluciones', icono: FileText },
+    { nombre: 'Devoluciones', ruta: '/devoluciones/lista', icono: FileText, disponible: true }, // TDSI-71/76/77/78
     { nombre: 'Vales de compra', ruta: '/devoluciones/vales', icono: Gift, disponible: true }, // TDSI-75 (Equipo 2)
-    { nombre: 'Reportes', icono: BarChart3 },
+    { nombre: 'Reportes', ruta: '/devoluciones/reportes', icono: BarChart3, disponible: true }, // TDSI-82
   ],
   USUARIO_SOPORTE: [
     // Pantallas de Soporte del Equipo 2 (TDSI-63 a TDSI-67): se ven con el interruptor "soporte"

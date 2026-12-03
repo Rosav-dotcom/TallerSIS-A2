@@ -1,77 +1,141 @@
-import { useMemo, useState } from 'react';
-import { useRegistrosPrueba, Card, Button, Empty, Pill } from './ComponentesDevoluciones.jsx';
-import { money, MOTIVOS } from './datosPrueba.js';
-import { crearExcel } from './excelReportes.js';
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Alerta, Boton, CampoTexto, Chip, EstadoCargando, EstadoVacio, Selector, Tabla, Tarjeta } from '../../components/ui'
+import { descargarExcel, obtenerFiltrosReporte, obtenerReporte } from './api.js'
+import { dinero, fechaHora, hoyBolivia, mensajeError, TONO_ESTADO } from './formato.js'
+import './devoluciones.css'
+
+const inicioDeMes = () => `${hoyBolivia().slice(0, 8)}01`
+const filtrosIniciales = () => ({ desde: inicioDeMes(), hasta: hoyBolivia(), sucursal: '', estado: '', motivo_id: '', metodo: '' })
+
+// TDSI-82/241/1127: reportes de devoluciones y notas de crédito del Encargado. Vista previa
+// (GET /api/devoluciones/reportes) y exportación a Excel (GET .../reportes/excel; sin resultados
+// no se descarga un archivo vacío).
 export default function ReportesDevoluciones() {
-  const [rows] = useRegistrosPrueba();
-  const [sucursal, setSucursal] = useState('Todas');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [estado, setEstado] = useState('');
-  const [metodo, setMetodo] = useState('');
-  const [motivo, setMotivo] = useState('');
-  const [mostrar, setMostrar] = useState(true);
-  const list = useMemo(() => rows.filter(r => (sucursal === 'Todas' || sucursal === 'La Paz · Central') && (!from || r.fecha >= from) && (!to || r.fecha <= to) && (!estado || r.estado === estado) && (!metodo || r.reembolso === metodo) && (!motivo || r.motivo === motivo)), [rows, sucursal, from, to, estado, metodo, motivo]);
-  function descargar() {
-    if (!list.length)
-      return; const blob = crearExcel(list); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'reporte_devoluciones.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const [opciones, setOpciones] = useState(null)
+  const [filtros, setFiltros] = useState(filtrosIniciales)
+  const [reporte, setReporte] = useState(null)
+  const [cargando, setCargando] = useState(false)
+  const [exportando, setExportando] = useState(false)
+  const [error, setError] = useState('')
+  const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
+
+  useEffect(() => {
+    obtenerFiltrosReporte().then(({ data }) => setOpciones(data)).catch((err) => setError(mensajeError(err)))
+  }, [])
+
+  async function consultar(e) {
+    e?.preventDefault()
+    setCargando(true)
+    setError('')
+    try {
+      const { data } = await obtenerReporte(filtros)
+      setReporte(data)
+    } catch (err) {
+      setReporte(null)
+      setError(mensajeError(err))
+    } finally {
+      setCargando(false)
+    }
   }
-  return <div className="s4-page">
-    <h1>Reportes de devoluciones</h1>
-    <p>Filtros y exportación de demostración. El archivo Excel contiene las hojas Devoluciones y Notas de crédito.</p>
-    <Card title="Filtros de reporte">
-      <div className="s4-filters">
-        <label>Sucursal<select value={sucursal} onChange={e => setSucursal(e.target.value)}>
-          <option>Todas</option>
-          <option>La Paz · Central</option>
-          <option>La Paz · Sur (sin datos)</option>
-        </select>
-        </label>
-        <label>Desde<input type="date" value={from} onChange={e => setFrom(e.target.value)} />
-        </label>
-        <label>Hasta<input type="date" value={to} onChange={e => setTo(e.target.value)} />
-        </label>
-        <label>Estado<select value={estado} onChange={e => setEstado(e.target.value)}>
-          <option value="">Todos</option>{['PENDIENTE', 'PROCESADA', 'RECHAZADA'].map(s => <option key={s}>{s}</option>)}</select>
-        </label>
-        <label>Método de reembolso<select value={metodo} onChange={e => setMetodo(e.target.value)}>
-          <option value="">Todos</option>{['Efectivo', 'Vale', 'Reversión electrónica'].map(s => <option key={s}>{s}</option>)}</select>
-        </label>
-        <label>Motivo<select value={motivo} onChange={e => setMotivo(e.target.value)}>
-          <option value="">Todos</option>{MOTIVOS.map(s => <option key={s}>{s}</option>)}</select>
-        </label>
-      </div>
-      <div className="s4-actions">
-        <Button kind="outline" onClick={() => { setSucursal('Todas'); setFrom(''); setTo(''); setEstado(''); setMetodo(''); setMotivo(''); }}>Limpiar filtros</Button>
-        <Button onClick={() => setMostrar(v => !v)}>{mostrar ? 'Ocultar' : 'Mostrar'} vista previa</Button>
-        <Button disabled={!list.length} onClick={descargar}>Exportar Excel (demo)</Button>
-      </div>
-    </Card>{!list.length && <div className="s4-alert">Sin resultados. Ajusta los filtros para exportar.</div>}{mostrar && <Card title={'Vista previa · ' + list.length + ' registros'}>{list.length ? <div className="s4-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Código</th>
-            <th>Factura</th>
-            <th>Cliente</th>
-            <th>Fecha</th>
-            <th>Importe</th>
-            <th>Estado</th>
-            <th>Método</th>
-            <th>Motivo</th>
-          </tr>
-        </thead>
-        <tbody>{list.map(r => <tr key={r.codigo}>
-          <td>{r.codigo}</td>
-          <td>{r.factura}</td>
-          <td>{r.cliente}</td>
-          <td>{r.fecha}</td>
-          <td>{money(r.importe)}</td>
-          <td>
-            <Pill>{r.estado}</Pill>
-          </td>
-          <td>{r.reembolso}</td>
-          <td>{r.motivo}</td>
-        </tr>)}</tbody>
-      </table>
-    </div> : <Empty />}</Card>}</div>;
+
+  async function exportar() {
+    setExportando(true)
+    setError('')
+    try {
+      const { blob, nombre } = await descargarExcel(filtros)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = nombre
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 5000)
+    } catch (err) {
+      setError(mensajeError(err))
+    } finally {
+      setExportando(false)
+    }
+  }
+
+  const sinFechas = !filtros.desde || !filtros.hasta
+  return (
+    <div className="dev-pagina">
+      <h1>Reportes de devoluciones</h1>
+      <p className="dev-descripcion">Filtra las devoluciones y notas de crédito del periodo y expórtalas a Excel (hojas Devoluciones y Notas de crédito).</p>
+      <Tarjeta titulo="Filtros de reporte">
+        <form className="dev-filtros" onSubmit={consultar}>
+          <CampoTexto etiqueta="Desde" type="date" value={filtros.desde} onChange={cambiar('desde')} required />
+          <CampoTexto etiqueta="Hasta" type="date" value={filtros.hasta} onChange={cambiar('hasta')} required />
+          <Selector etiqueta="Sucursal" value={filtros.sucursal} onChange={cambiar('sucursal')}>
+            <option value="">Todas</option>
+            {(opciones?.sucursales || []).map((s) => <option key={s} value={s}>{s}</option>)}
+          </Selector>
+          <Selector etiqueta="Estado" value={filtros.estado} onChange={cambiar('estado')}>
+            <option value="">Todos</option>
+            {(opciones?.estados || []).map((s) => <option key={s} value={s}>{s}</option>)}
+          </Selector>
+          <Selector etiqueta="Motivo" value={filtros.motivo_id} onChange={cambiar('motivo_id')}>
+            <option value="">Todos</option>
+            {(opciones?.motivos || []).map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+          </Selector>
+          <Selector etiqueta="Método de reembolso" value={filtros.metodo} onChange={cambiar('metodo')}>
+            <option value="">Todos</option>
+            {(opciones?.metodos_reembolso || []).map((m) => <option key={m.codigo} value={m.codigo}>{m.nombre}</option>)}
+          </Selector>
+          <div className="dev-filtros-acciones">
+            <Boton type="submit" disabled={sinFechas || cargando}>{cargando ? 'Consultando…' : 'Ver vista previa'}</Boton>
+            <Boton variante="contorno" disabled={sinFechas || exportando || reporte?.sin_resultados} onClick={exportar}>{exportando ? 'Generando…' : 'Exportar Excel'}</Boton>
+            <Boton variante="fantasma" onClick={() => { setFiltros(filtrosIniciales()); setReporte(null); setError('') }}>Limpiar</Boton>
+          </div>
+        </form>
+      </Tarjeta>
+      {error && <Alerta tono="error" titulo={error} />}
+      {cargando && <EstadoCargando texto="Generando la vista previa…" />}
+      {!cargando && reporte?.sin_resultados && <EstadoVacio titulo="Sin resultados" texto={reporte.mensaje} />}
+      {!cargando && reporte && !reporte.sin_resultados && <>
+        <Tarjeta titulo={`Devoluciones · ${reporte.totales.devoluciones.cantidad}`}>
+          <Tabla etiqueta="Devoluciones del reporte">
+            <thead><tr><th>Código</th><th>Fecha</th><th>Factura</th><th>Cliente</th><th>Tipo</th><th>Motivo</th><th>Método</th><th>Monto</th><th>Estado</th><th>Nota de crédito</th></tr></thead>
+            <tbody>
+              {reporte.devoluciones.map((d) => (
+                <tr key={d.codigo}>
+                  <td><Link to={`/devoluciones/${encodeURIComponent(d.codigo)}`}>{d.codigo}</Link></td>
+                  <td>{fechaHora(d.fecha)}</td><td>{d.factura_numero}</td><td>{d.cliente_nit || '—'}</td>
+                  <td>{d.tipo === 'TOTAL' ? 'Total' : 'Parcial'}</td><td>{d.motivo || '—'}</td><td>{d.metodo_reembolso || '—'}</td>
+                  <td className="ui-num">{dinero(d.monto_total)}</td>
+                  <td><Chip tono={TONO_ESTADO[d.estado]}>{d.estado}</Chip></td><td>{d.nota_credito || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabla>
+          <div className="dev-totales">
+            <span>Monto total: {dinero(reporte.totales.devoluciones.monto)}</span>
+            <span>Rechazadas: {reporte.totales.devoluciones.rechazadas}</span>
+            <strong>Sin rechazadas: {dinero(reporte.totales.devoluciones.monto_sin_rechazadas)}</strong>
+          </div>
+        </Tarjeta>
+        <Tarjeta titulo={`Notas de crédito · ${reporte.totales.notas_credito.cantidad}`}>
+          {reporte.notas_credito.length === 0 ? <p>Sin notas de crédito en el periodo.</p> : (
+            <Tabla etiqueta="Notas de crédito del reporte">
+              <thead><tr><th>Número</th><th>Fecha</th><th>Devolución</th><th>Factura</th><th>Motivo</th><th>Método</th><th>Monto</th><th>Estado</th><th>Correo</th></tr></thead>
+              <tbody>
+                {reporte.notas_credito.map((n) => (
+                  <tr key={n.numero}>
+                    <td>{n.numero}</td><td>{fechaHora(n.fecha)}</td><td>{n.devolucion_codigo}</td><td>{n.factura_numero}</td>
+                    <td>{n.motivo || '—'}</td><td>{n.metodo_reembolso || '—'}</td><td className="ui-num">{dinero(n.monto)}</td>
+                    <td>{n.estado}</td><td>{n.enviada_por_correo ? 'Enviada' : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          )}
+          <div className="dev-totales">
+            <span>Emitidas: {reporte.totales.notas_credito.emitidas}</span>
+            <span>Anuladas: {reporte.totales.notas_credito.anuladas}</span>
+            <strong>Monto emitidas: {dinero(reporte.totales.notas_credito.monto_emitidas)}</strong>
+          </div>
+        </Tarjeta>
+      </>}
+    </div>
+  )
 }
