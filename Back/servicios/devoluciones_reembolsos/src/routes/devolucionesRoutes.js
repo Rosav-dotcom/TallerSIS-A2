@@ -8,6 +8,7 @@ const { emitirNotaCreditoDeDevolucion } = require("../services/notaCreditoServic
 const { procesarDevolucion } = require("../services/procesoService");
 const { reenviar: reenviarAInventario } = require("../services/inventarioService");
 const { normalizarCodigo } = require("../utils/codigoDevolucion");
+const { ejecutarReembolso, enviarComprobante } = require("../services/reembolsoService");
 
 const router = Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
@@ -58,6 +59,29 @@ router.post("/:codigo/inventario/reenviar", wrap(async (req, res) => {
   await reenviarAInventario(devolucion.codigo);
   const actualizada = await obtenerDevolucion(devolucion.codigo);
   res.json({ ok: true, mensaje: `Aviso de ${devolucion.codigo} reenviado a Inventario.`, data: actualizada });
+}));
+
+// TDSI-72/74/75: genera el reembolso elegido (vale o reversion en gestion_pagos, o efectivo).
+// Cuerpo: { usuario }. Con una reversion en ERROR, volver a llamarlo la reintenta. Responde el detalle.
+router.post("/:codigo/reembolso", wrap(async (req, res) => {
+  const devolucion = await ejecutarReembolso(req.params.codigo, req.body);
+  const r = devolucion.reembolso;
+  const mensaje = r.estado === "ERROR"
+    ? "La pasarela no confirmó la reversión: quedó en Error y se puede reintentar."
+    : r.tipo === "VALE" ? `Vale ${r.referencia} generado.`
+    : r.tipo === "REVERSION_TARJETA" ? "Reversión confirmada por la pasarela."
+    : "Reembolso en efectivo registrado.";
+  res.status(201).json({ ok: true, mensaje, data: devolucion });
+}));
+
+// TDSI-79: "Enviar comprobante" -- correo al cliente con el reembolso y la nota de credito,
+// que envia gestion_pagos. Cuerpo: { email, usuario }. Responde el envio (estado Enviado o Error).
+router.post("/:codigo/comprobante", wrap(async (req, res) => {
+  const envio = await enviarComprobante(req.params.codigo, req.body);
+  const mensaje = envio.estado === "Enviado"
+    ? `Comprobante enviado a ${envio.email}.`
+    : "No se pudo enviar el correo; se puede reenviar desde Comprobante de reembolso.";
+  res.status(201).json({ ok: true, mensaje, data: envio });
 }));
 
 // TDSI-81/1057: linea de tiempo (historial de estados con usuario y hora). Solo lectura.

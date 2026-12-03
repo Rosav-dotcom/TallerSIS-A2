@@ -92,7 +92,9 @@ async function buscarPorCodigo(codigo) {
             nc.emitida_en AS nota_credito_emitida_en,
             ni.estado AS inv_estado, ni.intentos AS inv_intentos, ni.version AS inv_version,
             ni.ultimo_error AS inv_ultimo_error, ni.resultado_motivo AS inv_resultado_motivo,
-            ni.enviado_en AS inv_enviado_en, ni.resultado_en AS inv_resultado_en
+            ni.enviado_en AS inv_enviado_en, ni.resultado_en AS inv_resultado_en,
+            re.tipo AS reembolso_tipo, re.referencia AS reembolso_referencia, re.monto AS reembolso_monto,
+            re.estado AS reembolso_estado, re.procesado_en AS reembolso_procesado_en
        FROM devoluciones.devoluciones d
        LEFT JOIN devoluciones.motivos m ON m.id = d.motivo_id
        -- TDSI-78/1117: quien y cuando la rechazo, del historial (el ultimo rechazo)
@@ -108,6 +110,11 @@ async function buscarPorCodigo(codigo) {
        ) nc ON true
        -- TDSI-77/231: aviso a Inventario (uno por devolucion)
        LEFT JOIN devoluciones.notificaciones_inventario ni ON ni.devolucion_id = d.id
+       -- TDSI-72/74/75: reembolso hecho en gestion_pagos (aqui solo su referencia)
+       LEFT JOIN LATERAL (
+         SELECT r.tipo, r.referencia, r.monto, r.estado, r.procesado_en FROM devoluciones.reembolsos r
+          WHERE r.devolucion_id = d.id ORDER BY r.id DESC LIMIT 1
+       ) re ON true
       WHERE d.codigo = $1`,
     [codigo]
   );

@@ -81,6 +81,19 @@ function aDetalle(d) {
     autorizacion: d.autorizado_por
       ? { supervisor_id: d.autorizado_por, nombre: d.autorizado_por_nombre ?? null, fecha: d.autorizado_en ?? null }
       : null,
+    // TDSI-72/74/75: reembolso hecho en gestion_pagos; "referencia" es el vale_codigo o el
+    // reversion_id (null en efectivo). null = todavia no se genero.
+    reembolso: d.reembolso_tipo
+      ? {
+          tipo: d.reembolso_tipo,
+          referencia: d.reembolso_referencia ?? null,
+          monto: num(d.reembolso_monto),
+          estado: d.reembolso_estado,
+          procesado_en: d.reembolso_procesado_en ?? null,
+        }
+      : null,
+    // TDSI-79: id del envio del comprobante en gestion_pagos (estado y reenvio se consultan alla)
+    envio_comprobante_id: d.envio_comprobante_id ?? null,
     creado_por: d.creado_por,
     items: (d.items || []).map((it) => ({
       item_id: num(it.factura_item_id),
