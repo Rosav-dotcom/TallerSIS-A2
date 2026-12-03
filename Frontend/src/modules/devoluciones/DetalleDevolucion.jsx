@@ -6,7 +6,7 @@ import {
 } from '../../components/ui'
 import {
   emitirNotaCredito, enviarComprobante, generarReembolso, obtenerDevolucion, obtenerHistorial, obtenerNotaCredito,
-  procesarDevolucion, rechazarDevolucion, reenviarInventario, urlPdfNotaCredito,
+  procesarDevolucion, rechazarDevolucion, reenviarContabilidad, reenviarInventario, urlPdfNotaCredito,
 } from './api.js'
 import { dinero, fechaHora, mensajeError, NOMBRE_REEMBOLSO, TONO_ESTADO } from './formato.js'
 import { useUsuarioActual } from './useUsuarioActual.js'
@@ -158,6 +158,11 @@ export default function DetalleDevolucion() {
 
           <Tarjeta titulo="Historial">
             {eventos.length ? <LineaTiempo eventos={eventos} /> : <p>Sin cambios de estado registrados.</p>}
+            {/* TDSI-1087: enlaces al comprobante de reembolso y al vale */}
+            <div className="dev-enlaces">
+              {d.envio_comprobante_id && COMPROBANTE_ACTIVO && <Link className="dev-enlace" to={`/devoluciones/${encodeURIComponent(d.codigo)}/comprobante`}>Comprobante de reembolso</Link>}
+              {d.reembolso?.tipo === 'VALE' && d.reembolso.referencia && <Link className="dev-enlace" to={`/devoluciones/vales?codigo=${encodeURIComponent(d.reembolso.referencia)}`}>Vale {d.reembolso.referencia}</Link>}
+            </div>
           </Tarjeta>
         </div>
 
@@ -184,7 +189,14 @@ export default function DetalleDevolucion() {
                 <Dato titulo="Monto">{dinero(d.nota_credito.monto)}</Dato>
                 <Dato titulo="Estado">{d.nota_credito.estado}</Dato>
                 <Dato titulo="Emitida">{fechaHora(d.nota_credito.emitida_en)}</Dato>
-                {nota?.contabilidad && <Dato titulo="Contabilidad">{`${nota.contabilidad.estado}${nota.contabilidad.numero_asiento ? ` · asiento ${nota.contabilidad.numero_asiento}` : ''}`}</Dato>}
+                {nota?.factura_original && <Dato titulo="Factura original">{nota.factura_original.numero}</Dato>}
+                {nota?.contabilidad && <Dato titulo="Contabilidad">{`${nota.contabilidad.texto || nota.contabilidad.estado}${nota.contabilidad.numero_asiento ? ` · asiento N.º ${nota.contabilidad.numero_asiento}` : ''}`}</Dato>}
+                {nota?.contabilidad?.puede_reenviar && nota.contabilidad.reenviar_url && (
+                  <Boton variante="contorno" disabled={!!ocupado} onClick={() => ejecutar('contabilidad', async () => {
+                    await reenviarContabilidad(nota.contabilidad.reenviar_url)
+                    return { mensaje: 'Nota de crédito reenviada a Contabilidad.' }
+                  })}>Reenviar a Contabilidad</Boton>
+                )}
                 <a className="dev-enlace" href={urlPdfNotaCredito(d.nota_credito.numero)} target="_blank" rel="noreferrer">Ver PDF</a>
               </div>
             ) : <p>Sin nota de crédito.</p>}
@@ -222,6 +234,7 @@ export default function DetalleDevolucion() {
           <Boton variante="fantasma" onClick={() => setModal(null)}>Cancelar</Boton>
           <Boton variante="peligro" disabled={!motivoValido || !!ocupado} onClick={() => ejecutar('rechazo', () => rechazarDevolucion(d.codigo, motivoRechazo.trim(), usuario))}>Rechazar</Boton>
         </>}>
+        <p>¿Seguro que deseas rechazar la devolución? No generará reembolso ni aviso a Inventario.</p>
         <AreaTexto etiqueta="Motivo del rechazo" value={motivoRechazo} maxLength={MAX_MOTIVO_RECHAZO} onChange={(e) => setMotivoRechazo(e.target.value)} />
       </Modal>
 

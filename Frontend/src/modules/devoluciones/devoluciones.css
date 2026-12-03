@@ -592,3 +592,11 @@
   white-space: nowrap;
 }
 .dev-acciones { gap: var(--espacio-3); flex-wrap: wrap; }
+.dev-enlaces { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.dev-codigo { white-space: nowrap; }
+.dev-copiar { background: none; border: 0; padding: 2px 4px; margin-left: 4px; cursor: pointer; color: inherit; opacity: 0.7; }
+.dev-copiar:hover { opacity: 1; }
+.dev-rechazo { display: block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.dev-pago-original { margin-bottom: 8px; }
+.dev-opcion { display: inline-flex; }
+.dev-opcion .ui-opcion:disabled { pointer-events: none; }

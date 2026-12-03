@@ -54,6 +54,8 @@ export const enviarComprobante = (codigo, email, usuario) =>
 
 // Nota de crédito en Facturación (estado contable y PDF)
 export const obtenerNotaCredito = (numero) => apiFetch(`/api/notas-credito/${encodeURIComponent(numero)}`, {}, FACTURACION)
+// TDSI-1021: reenvía a Contabilidad un envío en Error (contabilidad.reenviar_url del detalle de la nota)
+export const reenviarContabilidad = (reenviarUrl) => apiFetch(reenviarUrl, { method: 'POST' }, FACTURACION)
 export const urlPdfNotaCredito = (numero) => `${FACTURACION}/api/notas-credito/${encodeURIComponent(numero)}/pdf`
 
 // ---------- Reportes (TDSI-81/82) ----------

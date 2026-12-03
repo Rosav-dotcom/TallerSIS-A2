@@ -138,6 +138,7 @@ export default function NuevaDevolucion() {
   const [errorRegistro, setErrorRegistro] = useState('')
   const [autorizacion, setAutorizacion] = useState(null) // { monto_total, limite, error }
   const [registrada, setRegistrada] = useState(null)
+  const [intentoMotivo, setIntentoMotivo] = useState(false)
 
   useEffect(() => {
     listarMotivos().then(({ data }) => setMotivos(data || [])).catch(() => setMotivos([]))
@@ -167,7 +168,7 @@ export default function NuevaDevolucion() {
   const puedeContinuar = [
     !!comprobante && !fueraDePlazo,
     itemsValidos,
-    !!motivoId && observaciones.length <= MAX_OBSERVACIONES,
+    observaciones.length <= MAX_OBSERVACIONES,
     !!opcion && !!usuario,
   ][paso]
 
@@ -201,6 +202,8 @@ export default function NuevaDevolucion() {
   }
 
   function siguiente() {
+    // TDSI-1010/1104: sin motivo no se avanza y se muestra "Seleccione un motivo"
+    if (paso === 2 && !motivoId) return setIntentoMotivo(true)
     if (paso < 3) return setPaso(paso + 1)
     if (pideAutorizacion) return setAutorizacion({ monto_total: monto, limite })
     registrar()
@@ -272,7 +275,11 @@ export default function NuevaDevolucion() {
               </Tabla>
             </Tarjeta>}
             {!cargando && comprobante && <>
-              {comprobante.plazo && <Alerta tono={fueraDePlazo ? 'error' : comprobante.plazo.aviso ? 'advertencia' : 'info'} titulo={comprobante.plazo.mensaje || (fueraDePlazo ? 'Fuera del plazo de devolución' : 'Dentro del plazo de devolución')} />}
+              {comprobante.plazo && (
+                <Alerta tono={fueraDePlazo ? 'error' : 'exito'} titulo={fueraDePlazo ? 'Fuera de plazo: no se puede continuar con la devolución' : 'Dentro de plazo'}>
+                  {comprobante.plazo.dias_transcurridos} de {comprobante.plazo.plazo_dias} días hábiles transcurridos · Fecha límite: {comprobante.plazo.fecha_limite?.split('-').reverse().join('/')}
+                </Alerta>
+              )}
               <DetalleComprobante comprobante={comprobante} />
             </>}
             {!cargando && !error && !comprobante && compras.length === 0 && <EstadoVacio titulo="Busca un comprobante" texto="Introduce el número de factura, NIT/CI o código de barras para ver la compra original." />}
@@ -282,7 +289,7 @@ export default function NuevaDevolucion() {
 
           {paso === 2 && (
             <Tarjeta titulo="Paso 3 · Motivo">
-              <Selector etiqueta="Motivo de la devolución" value={motivoId} onChange={(e) => setMotivoId(e.target.value)}>
+              <Selector etiqueta="Motivo de la devolución" value={motivoId} error={intentoMotivo && !motivoId ? 'Seleccione un motivo' : undefined} onChange={(e) => setMotivoId(e.target.value)}>
                 <option value="">Selecciona un motivo…</option>
                 {motivos.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
               </Selector>
@@ -292,12 +299,17 @@ export default function NuevaDevolucion() {
 
           {paso === 3 && (
             <Tarjeta titulo="Paso 4 · Reembolso">
-              <p>Elige cómo se devuelve el dinero al cliente. Las opciones dependen de cómo pagó la compra.</p>
+              {/* TDSI-1108: método de pago original encima del selector */}
+              <p className="dev-pago-original"><strong>Pago original:</strong> {comprobante?.metodo_pago || 'No registrado'}</p>
+              <p>Elige cómo se devuelve el dinero al cliente. Las opciones dependen de cómo pagó la compra. Pasa el mouse por una opción deshabilitada para ver por qué.</p>
               <div className="dev-opciones">
                 {opciones.map((o) => (
-                  <BotonOpcion key={o.codigo} activa={opcion === o.codigo} disabled={!o.habilitada} title={o.explicacion || undefined} onClick={() => setOpcion(o.codigo)}>
-                    {o.nombre}
-                  </BotonOpcion>
+                  // TDSI-1015/1078: un botón deshabilitado no recibe el mouse; el tooltip va en su contenedor
+                  <span key={o.codigo} className="dev-opcion" title={o.habilitada ? undefined : o.explicacion || 'Opción no disponible para esta compra'}>
+                    <BotonOpcion activa={opcion === o.codigo} disabled={!o.habilitada} onClick={() => setOpcion(o.codigo)}>
+                      {o.nombre}
+                    </BotonOpcion>
+                  </span>
                 ))}
               </div>
               {opciones.filter((o) => !o.habilitada && o.explicacion).map((o) => <p key={o.codigo} className="dev-nota">{o.nombre}: {o.explicacion}</p>)}
@@ -320,6 +332,7 @@ export default function NuevaDevolucion() {
               <p><strong>Método de pago</strong><span>{comprobante.metodo_pago || '—'}</span></p>
               <p><strong>Ítems a devolver</strong><span>{elegidos.length} de {items.length}</span></p>
               {motivoId && <p><strong>Motivo</strong><span>{motivos.find((m) => String(m.id) === String(motivoId))?.nombre}</span></p>}
+              {observaciones.trim() && <p><strong>Observaciones</strong><span>{observaciones.trim()}</span></p>}
               {opcion && <p><strong>Reembolso</strong><span>{opciones.find((o) => o.codigo === opcion)?.nombre}</span></p>}
               <p className="dev-resumen-total"><strong>Total compra</strong><strong>{dinero(comprobante.total)}</strong></p>
               <p className="dev-resumen-total"><strong>A devolver</strong><strong>{dinero(monto)}</strong></p>

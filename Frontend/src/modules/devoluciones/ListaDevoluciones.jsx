@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Copy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Boton, CampoTexto, Chip, EstadoCargando, EstadoError, EstadoVacio, Selector, Tabla, Tarjeta } from '../../components/ui'
 import { listarDevoluciones } from './api.js'
 import { dinero, fechaHora, mensajeError, TONO_ESTADO } from './formato.js'
 import './devoluciones.css'
+
+const INVENTARIO_TEXTO = { PENDIENTE: 'Pendiente', ENVIADO: 'Enviado', CONFIRMADO: 'Confirmado', RECHAZADO: 'Rechazado', ERROR: 'Error' }
+const INVENTARIO_TONO = { PENDIENTE: 'advertencia', ENVIADO: 'info', CONFIRMADO: 'exito', RECHAZADO: 'error', ERROR: 'error' }
 
 const SIN_FILTROS = { codigo: '', estado: '', desde: '', hasta: '' }
 
@@ -59,18 +63,23 @@ export default function ListaDevoluciones() {
       {!cargando && !error && filas.length > 0 && (
         <Tarjeta titulo={`${filas.length} devoluciones`}>
           <Tabla etiqueta="Devoluciones registradas">
-            <thead><tr><th>Código</th><th>Factura</th><th>Cliente</th><th>Fecha</th><th>Tipo</th><th>Motivo</th><th>Monto</th><th>Estado</th><th /></tr></thead>
+            <thead><tr><th>Código</th><th>Factura</th><th>Cliente</th><th>Fecha</th><th>Tipo</th><th>Motivo</th><th>Monto</th><th>Estado</th><th>Inventario</th><th /></tr></thead>
             <tbody>
               {filas.map((d) => (
                 <tr key={d.codigo}>
-                  <td><Link to={`/devoluciones/${encodeURIComponent(d.codigo)}`}>{d.codigo}</Link></td>
+                  <td className="dev-codigo">
+                    <Link to={`/devoluciones/${encodeURIComponent(d.codigo)}`}>{d.codigo}</Link>
+                    <button type="button" className="dev-copiar" title="Copiar código" aria-label={`Copiar ${d.codigo}`}
+                      onClick={() => navigator.clipboard?.writeText(d.codigo).catch(() => {})}><Copy size={14} /></button>
+                  </td>
                   <td>{d.factura_numero}</td>
                   <td>{d.cliente_nit || '—'}</td>
                   <td>{fechaHora(d.fecha)}</td>
                   <td>{d.tipo === 'TOTAL' ? 'Total' : 'Parcial'}</td>
                   <td>{d.motivo || '—'}</td>
                   <td className="ui-num">{dinero(d.monto_total)}</td>
-                  <td><Chip tono={TONO_ESTADO[d.estado]}>{d.estado}</Chip></td>
+                  <td><Chip tono={TONO_ESTADO[d.estado]}>{d.estado}</Chip>{d.motivo_rechazo && <small className="dev-rechazo" title={d.motivo_rechazo}>{d.motivo_rechazo}</small>}</td>
+                  <td>{d.inventario ? <Chip tono={INVENTARIO_TONO[d.inventario]}>{INVENTARIO_TEXTO[d.inventario] || d.inventario}</Chip> : '—'}</td>
                   <td><Link className="dev-enlace" to={`/devoluciones/${encodeURIComponent(d.codigo)}`}>Ver detalle</Link></td>
                 </tr>
               ))}
